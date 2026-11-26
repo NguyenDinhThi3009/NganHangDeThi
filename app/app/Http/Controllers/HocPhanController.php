@@ -32,6 +32,21 @@ class HocPhanController extends Controller
         ]);
     }
 
+    /** Xem chi tiết một học phần: thông tin, CLO và ánh xạ tới PLO (chỉ đọc). */
+    public function show(HocPhan $hocPhan): View
+    {
+        $hocPhan->load(['boMon', 'chuongTrinhDaoTao', 'clos' => fn ($q) => $q->orderBy('kyHieu'), 'clos.cloPlos']);
+        $plos = Plo::whereIn('maPlo', $hocPhan->clos->flatMap->cloPlos->pluck('maPlo')->merge(HocPhanPlo::where('maHocPhan', $hocPhan->maHocPhan)->pluck('maPlo'))->unique())->get()->keyBy('maPlo');
+
+        return view('hoc-phan.show', [
+            'hocPhan' => $hocPhan,
+            'plos' => $plos,
+            'hocPhanPlos' => HocPhanPlo::where('maHocPhan', $hocPhan->maHocPhan)->get(),
+            'soTaiLieu' => TaiLieu::where('maHocPhan', $hocPhan->maHocPhan)->count(),
+            'soCauHoi' => \App\Models\NganHangDeThi\CauHoi::where('maHocPhan', $hocPhan->maHocPhan)->count(),
+        ]);
+    }
+
     public function formNhap(): View
     {
         return view('hoc-phan.nhap');

@@ -108,7 +108,7 @@ def generate_questions(req: GenerateRequest) -> GenerateResponse:
 
     data, tokens_in, tokens_out, warnings = _ask_llm(
         [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": (req.system_prompt or "").strip() or SYSTEM_PROMPT},
             {"role": "user", "content": build_user_prompt(req, hits)},
         ],
         deadline,

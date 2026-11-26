@@ -14,7 +14,10 @@
 
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <h2 style="margin:0;">Ngân hàng câu hỏi</h2>
-        <a class="nut" href="{{ route('cau-hoi.sinh') }}">+ Sinh câu hỏi bằng AI</a>
+        <div style="display:flex; gap:8px;">
+            <a class="nut nut-xam" href="{{ route('cau-hoi.them') }}">+ Thêm câu hỏi nhập tay</a>
+            <a class="nut" href="{{ route('cau-hoi.sinh') }}">+ Sinh câu hỏi bằng AI</a>
+        </div>
     </div>
 
     {{-- Bộ lọc --}}

@@ -53,6 +53,7 @@ class GenerateRequest(BaseModel):
     diem_cau: float = Field(default=2.0, gt=0, le=10, description="Tổng điểm của một câu tự luận (mỗi ý tối đa 0,5 điểm)")
     document_ids: list[int] | None = None
     top_k: int = Field(default=6, ge=1, le=20)
+    system_prompt: str | None = Field(default=None, max_length=8000, description="Mẫu prompt (system) do quản trị viên chọn; bỏ trống thì dùng prompt mặc định")
 
 
 class DapAnTracNghiem(BaseModel):
@@ -111,6 +112,10 @@ class DuplicateItemResult(BaseModel):
 class DuplicateResponse(BaseModel):
     model_embedding: str
     results: list[DuplicateItemResult]
+
+
+class DeleteDocumentRequest(BaseModel):
+    document_id: int
 
 
 class DeleteQuestionsRequest(BaseModel):

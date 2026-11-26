@@ -7,6 +7,7 @@ from .extract import SUPPORTED, UnsupportedFormat, extract_pages
 from .schemas import (
     ChunkInfo,
     CtdtResponse,
+    DeleteDocumentRequest,
     DeleteQuestionsRequest,
     DuplicateItemResult,
     DuplicateNeighbor,
@@ -79,6 +80,16 @@ def ingest(document_id: int = Form(...), file: UploadFile = File(...)) -> Ingest
             for i, (page, text) in enumerate(chunks)
         ],
     )
+
+
+@app.post("/v1/documents/delete")
+def delete_document(request: DeleteDocumentRequest) -> dict[str, int]:
+    """Xóa toàn bộ vector đoạn của một tài liệu đã bị xóa khỏi hệ thống."""
+    try:
+        vector_store.delete_document_chunks(request.document_id)
+    except Exception as exc:
+        raise HTTPException(502, f"Lỗi khi xóa vector tài liệu (Qdrant đã chạy chưa?): {exc}")
+    return {"document_id": request.document_id}
 
 
 @app.post("/v1/search", response_model=SearchResponse)

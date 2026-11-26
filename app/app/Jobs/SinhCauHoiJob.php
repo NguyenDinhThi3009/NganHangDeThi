@@ -8,6 +8,7 @@ use App\Models\NganHangDeThi\DapAnTracNghiem;
 use App\Models\NganHangDeThi\DapAnTuLuanY;
 use App\Models\NganHangDeThi\DoanTaiLieu;
 use App\Models\NganHangDeThi\HocPhan;
+use App\Models\NganHangDeThi\MauPrompt;
 use App\Models\NganHangDeThi\NhatKyGoiLLM;
 use App\Services\KiemTraTrungLapService;
 use App\Support\MucDoBloom;
@@ -58,10 +59,16 @@ class SinhCauHoiJob implements ShouldQueue
         $clo = Clo::find($this->maClo);
         $hocPhan = HocPhan::find($this->maHocPhan);
 
+        $maMauPrompt = null;
+
         try {
             if (! $clo || ! $hocPhan || $clo->maHocPhan !== $hocPhan->maHocPhan) {
                 throw new RuntimeException('CLO không tồn tại hoặc không thuộc học phần đã chọn.');
             }
+
+            // Mẫu prompt đang sử dụng cho tác vụ sinh câu hỏi (UC-21); chưa có thì rag-service dùng prompt mặc định
+            $mauPrompt = MauPrompt::where('loaiTacVu', 'Sinh câu hỏi')->where('dangSuDung', true)->orderByDesc('phienBan')->first();
+            $maMauPrompt = $mauPrompt?->maMauPrompt;
 
             $phanHoi = Http::timeout(config('rag.timeout'))
                 ->acceptJson()
@@ -75,6 +82,7 @@ class SinhCauHoiJob implements ShouldQueue
                     'so_luong' => $this->soLuong,
                     'diem_cau' => $this->diemCau,
                     'document_ids' => $this->maTaiLieus,
+                    'system_prompt' => $mauPrompt?->noiDungPrompt,
                 ]);
 
             if ($phanHoi->failed()) {
@@ -88,10 +96,10 @@ class SinhCauHoiJob implements ShouldQueue
 
             $daTao = [];
 
-            DB::transaction(function () use ($ketQua, $cauHois, $batDau, &$daTao) {
+            DB::transaction(function () use ($ketQua, $cauHois, $batDau, $maMauPrompt, &$daTao) {
                 $nhatKy = NhatKyGoiLLM::create([
                     'maNguoiDung' => $this->maNguoiDung,
-                    'maMauPrompt' => null,
+                    'maMauPrompt' => $maMauPrompt,
                     'loaiTacVu' => 'Sinh câu hỏi',
                     'tenModel' => Str::limit($ketQua['ten_model'] ?? 'unknown', 100, ''),
                     'soTokenVao' => (int) ($ketQua['so_token_vao'] ?? 0),
@@ -167,7 +175,7 @@ class SinhCauHoiJob implements ShouldQueue
         } catch (Throwable $loi) {
             NhatKyGoiLLM::create([
                 'maNguoiDung' => $this->maNguoiDung,
-                'maMauPrompt' => null,
+                'maMauPrompt' => $maMauPrompt ?? null,
                 'loaiTacVu' => 'Sinh câu hỏi',
                 'tenModel' => 'unknown',
                 'soTokenVao' => 0,

@@ -63,8 +63,13 @@
             @if (auth()->user()->vaiTro->tenVaiTro === 'Quản trị viên')
                 <a href="{{ route('chuong-trinh.index') }}">Chương trình đào tạo</a>
                 <a href="{{ route('hoc-phan.index') }}">Học phần</a>
+                <a href="{{ route('bo-mon.index') }}">Bộ môn</a>
+                <a href="{{ route('nguoi-dung.index') }}">Người dùng</a>
+                <a href="{{ route('mau-prompt.index') }}">Mẫu prompt</a>
+                <a href="{{ route('nhat-ky.index') }}">Nhật ký</a>
             @endif
         </div>
+        <div style="margin-left:auto; margin-right:14px;"><a href="{{ route('doi-mat-khau') }}">Đổi mật khẩu</a></div>
         <form method="POST" action="{{ route('dang-xuat') }}">
             @csrf
             <button type="submit">Đăng xuất</button>

@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     llm_base_url: str | None = None
     llm_api_key: str | None = None
     llm_model: str | None = None
+    llm_fallback_models: str = ""    # các model dự phòng, cách nhau bởi dấu phẩy; dùng xen kẽ khi model chính báo quá tải (503/429)
     llm_timeout: int = 120          # giây chờ phản hồi cho MỖI lần gọi
     llm_total_timeout: int = 240    # giây tối đa cho cả yêu cầu (kể cả thử lại); phải nhỏ hơn RAG_API_TIMEOUT của Laravel
     llm_connect_timeout: int = 10   # giây tối đa để kết nối tới nhà cung cấp LLM

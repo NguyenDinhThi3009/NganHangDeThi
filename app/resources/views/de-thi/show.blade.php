@@ -28,10 +28,19 @@
         </table>
 
         @if ($deThi->trangThai === 'Nháp' && $deThi->ketQuaPhanBien === 'Cần chỉnh sửa' && $nhanXet)
-            <div class="canh-bao"><strong>Đề bị trả về sau phản biện.</strong> {{ $nhanXet }}<br>Hãy xóa đề này, tạo lại hoặc chỉnh ma trận/câu hỏi rồi tạo đề mới.</div>
+            <div class="canh-bao"><strong>Đề bị trả về sau phản biện.</strong> {{ $nhanXet }}<br>Hãy bấm Sửa đề để thay các câu cần chỉnh rồi gửi phản biện lại.</div>
         @endif
         @if ($lyDoTuChoi)
             <div class="loi-khung"><strong>Đề bị từ chối.</strong> {{ $lyDoTuChoi }}</div>
+        @endif
+
+        @if ($duocThaoTac && $deThi->trangThai === 'Bị từ chối')
+            <div class="hang-nut">
+                <form method="POST" action="{{ route('de-thi.nhan-ban', $deThi->maDeThi) }}" onsubmit="return confirm('Tạo bản nháp mới có cùng các câu của đề này?');">
+                    @csrf
+                    <button type="submit">Tạo bản nháp mới từ đề này</button>
+                </form>
+            </div>
         @endif
 
         @foreach ($loiCauTruc as $loi)
@@ -43,6 +52,7 @@
 
         @if ($duocThaoTac && $deThi->trangThai === 'Nháp')
             <div class="hang-nut">
+                <a class="nut" href="{{ route('de-thi.sua', $deThi->maDeThi) }}">Sửa đề</a>
                 <form method="POST" action="{{ route('de-thi.gui-phan-bien', $deThi->maDeThi) }}"
                       onsubmit="return confirm('Gửi đề đi phản biện? Sau khi gửi, các câu hỏi trong đề bị khóa sửa.');">
                     @csrf

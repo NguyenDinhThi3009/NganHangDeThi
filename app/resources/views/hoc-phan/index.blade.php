@@ -23,8 +23,8 @@
         <tbody>
             @forelse ($hocPhans as $hp)
                 <tr>
-                    <td>{{ $hp->maHocPhan }}</td>
-                    <td>{{ $hp->tenHocPhan }}</td>
+                    <td><a href="{{ route('hoc-phan.show', $hp->maHocPhan) }}">{{ $hp->maHocPhan }}</a></td>
+                    <td><a href="{{ route('hoc-phan.show', $hp->maHocPhan) }}">{{ $hp->tenHocPhan }}</a></td>
                     <td>{{ $hp->soTinChi }} ({{ $hp->soTinChiLT }} / {{ $hp->soTinChiTH }})</td>
                     <td>{{ $hp->hocKyDuKien > 0 ? $hp->hocKyDuKien : '(chưa nhập)' }}</td>
                     <td>{{ $hp->boMon?->tenBoMon }}</td>
