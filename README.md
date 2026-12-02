@@ -92,9 +92,6 @@ Health check: http://127.0.0.1:8000/health
 - Qdrant chỉ lưu vector và payload tối thiểu phục vụ truy xuất; nội dung và metadata chính thức cần lưu trong MySQL theo thiết kế.
 - Mã hiện tại chỉ cung cấp health endpoint và khung API; chưa triển khai đầy đủ parsing PDF/DOCX/PPTX, chunking, indexing, retrieval, sinh đề và xuất DOCX/PDF.
 
-
-Mở http://127.0.0.1:8080 (tài khoản mẫu: `admin@example.com` / `Admin@123456`).
-
 ```bash
 cd D:\NganHangDeThi
 docker compose up -d qdrant
@@ -109,3 +106,16 @@ php artisan serve --port=8080
 
 cd D:\NganHangDeThi\app
 php artisan queue:work --timeout=600
+
+admin: `admin@example.com` / `Admin@123456`
+truongbm@example.com (Trưởng bộ môn)
+bienson@example.com (Giảng viên)
+phanbien@example.com (Giảng viên)
+phongdt@example.com(Phòng ĐT&ĐBCLGD)
+pass: Mau@123456
+
+
+git status
+git add .
+git commit -m "Cap nhat"
+git push origin Thi

@@ -11,10 +11,14 @@
 
 @section('noi_dung')
     @include('cau-hoi._trang-thai')
+    @include('cau-hoi._tham-dinh-trang-thai')
 
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <h2 style="margin:0;">Ngân hàng câu hỏi</h2>
-        <a class="nut" href="{{ route('cau-hoi.sinh') }}">+ Sinh câu hỏi bằng AI</a>
+        <div style="display:flex; gap:8px;">
+            <a class="nut nut-xam" href="{{ route('cau-hoi.them') }}">+ Thêm câu hỏi nhập tay</a>
+            <a class="nut" href="{{ route('cau-hoi.sinh') }}">+ Sinh câu hỏi bằng AI</a>
+        </div>
     </div>
 
     {{-- Bộ lọc --}}
@@ -37,7 +41,7 @@
     </form>
 
     <form method="POST" action="{{ route('cau-hoi.xoa-nhieu') }}"
-          onsubmit="return confirm('Xóa các câu hỏi đã chọn? Thao tác này không hoàn tác được.');">
+          onsubmit="return event.submitter && event.submitter.dataset.xoa ? confirm('Xóa các câu hỏi đã chọn? Thao tác này không hoàn tác được.') : true;">
         @csrf
         <table>
             <thead>
@@ -59,7 +63,7 @@
             <tbody>
                 @forelse ($cauHois as $ch)
                     <tr>
-                        <td><input type="checkbox" class="chon-cau-hoi" name="ids[]" value="{{ $ch->maCauHoi }}" style="width:auto;"></td>
+                        <td>@if (\App\Support\QuyenCauHoi::duocThaoTac(auth()->user(), $ch))<input type="checkbox" class="chon-cau-hoi" name="ids[]" value="{{ $ch->maCauHoi }}" style="width:auto;">@endif</td>
                         <td><a href="{{ route('cau-hoi.show', $ch->maCauHoi) }}">#{{ $ch->maCauHoi }}</a></td>
                         <td>{{ \Illuminate\Support\Str::limit($ch->noiDungCauHoi, 90) }}</td>
                         <td>{{ $ch->loaiCauHoi }}</td>
@@ -82,7 +86,8 @@
         </table>
         @if ($cauHois->isNotEmpty())
             <div style="margin-top:12px;">
-                <button type="submit" class="nut-do">Xóa các câu đã chọn</button>
+                <button type="submit" class="nut-xanh" formaction="{{ route('cau-hoi.tham-dinh-nhieu') }}" title="Dùng AI đề xuất Bloom, độ khó và độ phân hóa cho các câu đã chọn">Thẩm định các câu đã chọn</button>
+                <button type="submit" class="nut-do" data-xoa="1">Xóa các câu đã chọn</button>
                 <span class="ghi-chu" style="margin-left:10px;">Chỉ xóa được câu Nháp hoặc Từ chối của bạn, không nằm trong đề thi.</span>
             </div>
         @endif

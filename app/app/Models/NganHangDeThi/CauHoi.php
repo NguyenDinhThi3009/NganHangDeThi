@@ -5,6 +5,7 @@ namespace App\Models\NganHangDeThi;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class CauHoi extends Model
 {
@@ -70,6 +71,11 @@ class CauHoi extends Model
     public function nguoiTao(): BelongsTo
     {
         return $this->belongsTo(NguoiDung::class, 'maNguoiTao', 'maNguoiDung');
+    }
+
+    public function thamDinh(): HasOne
+    {
+        return $this->hasOne(ThamDinhCauHoi::class, 'maCauHoi', 'maCauHoi');
     }
 
     public function nhatKyLLM(): BelongsTo

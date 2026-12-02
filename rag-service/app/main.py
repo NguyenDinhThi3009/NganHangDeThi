@@ -1,12 +1,15 @@
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 
-from . import ctdt, embedding, generator, llm, pdf_pages, syllabus, vector_store
+from . import assessor, ctdt, embedding, generator, llm, pdf_pages, syllabus, vector_store
 from .chunking import chunk_pages
 from .config import settings
 from .extract import SUPPORTED, UnsupportedFormat, extract_pages
 from .schemas import (
+    AssessRequest,
+    AssessResponse,
     ChunkInfo,
     CtdtResponse,
+    DeleteDocumentRequest,
     DeleteQuestionsRequest,
     DuplicateItemResult,
     DuplicateNeighbor,
@@ -81,6 +84,16 @@ def ingest(document_id: int = Form(...), file: UploadFile = File(...)) -> Ingest
     )
 
 
+@app.post("/v1/documents/delete")
+def delete_document(request: DeleteDocumentRequest) -> dict[str, int]:
+    """Xóa toàn bộ vector đoạn của một tài liệu đã bị xóa khỏi hệ thống."""
+    try:
+        vector_store.delete_document_chunks(request.document_id)
+    except Exception as exc:
+        raise HTTPException(502, f"Lỗi khi xóa vector tài liệu (Qdrant đã chạy chưa?): {exc}")
+    return {"document_id": request.document_id}
+
+
 @app.post("/v1/search", response_model=SearchResponse)
 def search(request: SearchRequest) -> SearchResponse:
     try:
@@ -112,6 +125,17 @@ def generate(request: GenerateRequest) -> GenerateResponse:
         raise HTTPException(502, str(exc))
     except Exception as exc:
         raise HTTPException(502, f"Lỗi khi sinh câu hỏi: {exc}")
+
+
+@app.post("/v1/questions/assess", response_model=AssessResponse)
+def assess(request: AssessRequest) -> AssessResponse:
+    """Thẩm định Bloom, độ khó, độ phân hóa cho một nhóm câu hỏi (UC-06)."""
+    try:
+        return assessor.assess_questions(request)
+    except (llm.LLMError, generator.BadLLMOutput) as exc:
+        raise HTTPException(502, str(exc))
+    except Exception as exc:
+        raise HTTPException(502, f"Lỗi khi thẩm định câu hỏi: {exc}")
 
 
 @app.post("/v1/questions/check", response_model=DuplicateResponse)

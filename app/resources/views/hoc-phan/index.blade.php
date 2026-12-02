@@ -5,7 +5,10 @@
 @section('noi_dung')
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <h2 style="margin:0;">Học phần</h2>
-        <a class="nut" href="{{ route('hoc-phan.nhap') }}">+ Nhập từ đề cương chi tiết</a>
+        <div>
+            <a class="nut nut-xanh" href="{{ route('hoc-phan.tao') }}">+ Thêm học phần</a>
+            <a class="nut" href="{{ route('hoc-phan.nhap') }}">+ Nhập từ đề cương chi tiết</a>
+        </div>
     </div>
 
     <table>
@@ -23,8 +26,8 @@
         <tbody>
             @forelse ($hocPhans as $hp)
                 <tr>
-                    <td>{{ $hp->maHocPhan }}</td>
-                    <td>{{ $hp->tenHocPhan }}</td>
+                    <td><a href="{{ route('hoc-phan.show', $hp->maHocPhan) }}">{{ $hp->maHocPhan }}</a></td>
+                    <td><a href="{{ route('hoc-phan.show', $hp->maHocPhan) }}">{{ $hp->tenHocPhan }}</a></td>
                     <td>{{ $hp->soTinChi }} ({{ $hp->soTinChiLT }} / {{ $hp->soTinChiTH }})</td>
                     <td>{{ $hp->hocKyDuKien > 0 ? $hp->hocKyDuKien : '(chưa nhập)' }}</td>
                     <td>{{ $hp->boMon?->tenBoMon }}</td>
