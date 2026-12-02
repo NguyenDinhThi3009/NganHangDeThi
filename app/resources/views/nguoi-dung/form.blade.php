@@ -25,7 +25,7 @@
                 @foreach ($hocVis as $h)<option value="{{ $h }}" @selected($hv === $h)>{{ $h }}</option>@endforeach
                 @if ($hv && ! in_array($hv, $hocVis, true))<option value="{{ $hv }}" selected>{{ $hv }}</option>@endif
             </select>
-            <div class="ghi-chu">Người được phân công biên soạn/phản biện phải từ thạc sĩ trở lên (BR-10).</div>
+            <div class="ghi-chu">Người được phân công biên soạn/phản biện phải từ thạc sĩ trở lên.</div>
 
             <label for="vai_tro">Vai trò</label>
             <select name="vai_tro" id="vai_tro" required @disabled($laChinhMinh)>

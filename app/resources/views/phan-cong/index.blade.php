@@ -32,7 +32,7 @@
                         </option>
                     @endforeach
                 </select>
-                <div class="ghi-chu">Người được phân công phải có trình độ thạc sĩ trở lên (BR-10). Thâm niên giảng dạy và chuyên ngành do Trưởng bộ môn tự xác nhận.</div>
+                <div class="ghi-chu">Người được phân công phải có trình độ thạc sĩ trở lên. Thâm niên giảng dạy và chuyên ngành do Trưởng bộ môn tự xác nhận.</div>
 
                 <label for="vai_tro">Vai trò trong học phần</label>
                 <select name="vai_tro" id="vai_tro" required>

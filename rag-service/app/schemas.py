@@ -178,3 +178,39 @@ class CtdtResponse(BaseModel):
     ten_model: str = ""
     so_token_vao: int | None = None
     so_token_ra: int | None = None
+
+
+class AssessItem(BaseModel):
+    """Một câu hỏi cần thẩm định (Bloom, độ khó, độ phân hóa)."""
+
+    ma_cau_hoi: int
+    loai_cau_hoi: str  # Trắc nghiệm / Tự luận / Vấn đáp
+    noi_dung: str = Field(min_length=1, max_length=6000)
+    phuong_an: list[str] = Field(default_factory=list, max_length=10)  # trắc nghiệm: nội dung các phương án
+    dap_an_dung: list[int] = Field(default_factory=list)  # trắc nghiệm: số thứ tự (từ 1) của phương án đúng
+    y_dap_an: list[str] = Field(default_factory=list, max_length=20)  # tự luận/vấn đáp: các ý đáp án
+    clo_ky_hieu: str = ""
+    clo_mo_ta: str = ""
+    do_kho_hien_tai: str | None = None  # chỉ để mô hình tham khảo, không bắt buộc
+
+
+class AssessRequest(BaseModel):
+    hoc_phan: str = ""
+    items: list[AssessItem] = Field(min_length=1, max_length=20)
+    system_prompt: str | None = Field(default=None, max_length=8000)
+
+
+class AssessResult(BaseModel):
+    ma_cau_hoi: int
+    bloom: str  # Remember/Understand/Apply/Analyze/Evaluate/Create hoặc "Chưa xác định"
+    do_kho: str | None = None  # Dễ / Trung bình / Khó
+    do_phan_hoa: float | None = None  # 0..1
+    ly_do: str = ""
+
+
+class AssessResponse(BaseModel):
+    results: list[AssessResult]
+    ten_model: str = ""
+    so_token_vao: int = 0
+    so_token_ra: int = 0
+    canh_bao: list[str] = Field(default_factory=list)

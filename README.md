@@ -115,4 +115,7 @@ phongdt@example.com(Phòng ĐT&ĐBCLGD)
 pass: Mau@123456
 
 
-mk tạm cho trưởng bm Ud56UsWpyG
+git status
+git add .
+git commit -m "Cap nhat"
+git push origin Thi

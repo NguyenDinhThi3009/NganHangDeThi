@@ -1,15 +1,18 @@
 <?php
 
 use App\Http\Controllers\Auth\DangNhapController;
+use App\Http\Controllers\BienBanChonDeController;
 use App\Http\Controllers\CauHoiController;
 use App\Http\Controllers\CauHoiNhapTayController;
 use App\Http\Controllers\CauHoiQuanLyController;
+use App\Http\Controllers\ThamDinhCauHoiController;
 use App\Http\Controllers\ChuongTrinhDaoTaoController;
 use App\Http\Controllers\DeThiController;
 use App\Http\Controllers\SuaDeThiController;
 use App\Http\Controllers\DoiMatKhauController;
 use App\Http\Controllers\ChonDeThiController;
 use App\Http\Controllers\HocPhanController;
+use App\Http\Controllers\HocPhanQuanLyController;
 use App\Http\Controllers\NganHangDeThiController;
 use App\Http\Controllers\XuatDeThiController;
 use App\Http\Controllers\PhanBienDeThiController;
@@ -70,10 +73,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/them', [CauHoiNhapTayController::class, 'create'])->name('them');
             Route::post('/them', [CauHoiNhapTayController::class, 'store'])->name('luu');
             Route::post('/xoa-nhieu', [CauHoiQuanLyController::class, 'xoaNhieu'])->name('xoa-nhieu');
+            Route::post('/tham-dinh-nhieu', [ThamDinhCauHoiController::class, 'nhieu'])->name('tham-dinh-nhieu');
             Route::get('/{cauHoi}', [CauHoiController::class, 'show'])->name('show');
             Route::get('/{cauHoi}/sua', [CauHoiQuanLyController::class, 'sua'])->name('sua');
             Route::put('/{cauHoi}', [CauHoiQuanLyController::class, 'capNhat'])->name('cap-nhat');
+            Route::post('/{cauHoi}/tham-dinh', [ThamDinhCauHoiController::class, 'mot'])->name('tham-dinh');
+            Route::post('/{cauHoi}/ap-dung-tham-dinh', [ThamDinhCauHoiController::class, 'apDung'])->name('ap-dung-tham-dinh');
             Route::post('/{cauHoi}/duyet', [CauHoiQuanLyController::class, 'duyet'])->name('duyet');
+            Route::post('/{cauHoi}/bo-qua-trung/{kiemTra}', [CauHoiQuanLyController::class, 'boQuaCanhBaoTrung'])->name('bo-qua-trung');
             Route::post('/{cauHoi}/tu-choi', [CauHoiQuanLyController::class, 'tuChoi'])->name('tu-choi');
             Route::delete('/{cauHoi}', [CauHoiQuanLyController::class, 'xoa'])->name('xoa');
         });
@@ -161,6 +168,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/', [ChonDeThiController::class, 'chon'])->name('chon');
             Route::get('/{suDung}', [ChonDeThiController::class, 'show'])->name('show');
             Route::get('/{suDung}/xuat', [XuatDeThiController::class, 'xuatSuDung'])->name('xuat');
+            Route::get('/{suDung}/bien-ban', [BienBanChonDeController::class, 'show'])->name('bien-ban');
             Route::post('/{suDung}/huy', [ChonDeThiController::class, 'huy'])->name('huy');
         });
     });
@@ -171,11 +179,16 @@ Route::middleware('auth')->group(function () {
         ->name('hoc-phan.')
         ->group(function () {
             Route::get('/', [HocPhanController::class, 'index'])->name('index');
+            Route::get('/tao', [HocPhanQuanLyController::class, 'create'])->name('tao');
+            Route::post('/', [HocPhanQuanLyController::class, 'store'])->name('luu');
             Route::get('/nhap-tu-de-cuong', [HocPhanController::class, 'formNhap'])->name('nhap');
             Route::post('/nhap-tu-de-cuong', [HocPhanController::class, 'docDeCuong'])->name('doc-de-cuong');
             Route::get('/nhap-tu-de-cuong/{token}', [HocPhanController::class, 'xemTruoc'])->name('xem-truoc');
             Route::post('/nhap-tu-de-cuong/{token}', [HocPhanController::class, 'xacNhan'])->name('xac-nhan');
             Route::get('/{hocPhan}', [HocPhanController::class, 'show'])->name('show');
+            Route::get('/{hocPhan}/sua', [HocPhanQuanLyController::class, 'edit'])->name('sua');
+            Route::put('/{hocPhan}', [HocPhanQuanLyController::class, 'update'])->name('cap-nhat');
+            Route::delete('/{hocPhan}', [HocPhanQuanLyController::class, 'destroy'])->name('xoa');
         });
 
     // Chương trình đào tạo và PLO: chỉ Quản trị viên (UC-14)

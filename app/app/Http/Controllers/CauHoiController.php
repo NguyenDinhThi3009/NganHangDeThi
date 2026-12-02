@@ -20,7 +20,7 @@ class CauHoiController extends Controller
 {
     private const DO_KHO = ['Dễ', 'Trung bình', 'Khó'];
 
-    private const LOAI_CAU_HOI = ['Trắc nghiệm', 'Tự luận'];
+    private const LOAI_CAU_HOI = ['Trắc nghiệm', 'Tự luận', 'Vấn đáp'];
 
     // Loại tài liệu được đưa vào RAG (đề cương chi tiết thì không)
     private const LOAI_TAI_LIEU_RAG = ['Giáo trình/Slide', 'Bài tập', 'Tài liệu chung'];
@@ -107,9 +107,11 @@ class CauHoiController extends Controller
 
         $truyVan = CauHoi::with(['hocPhan', 'clo', 'nguoiTao'])->orderByDesc('maCauHoi');
 
-        // Giảng viên chỉ thấy câu hỏi do mình tạo
+        // Giảng viên thấy câu hỏi của mình, và câu ĐÃ DUYỆT của người khác trong học phần mình được phân công
         if ($nguoiDung->vaiTro->tenVaiTro === 'Giảng viên') {
-            $truyVan->where('maNguoiTao', $nguoiDung->getKey());
+            $hocPhanPhanCong = QuyenCauHoi::maHocPhanPhanCong($nguoiDung);
+            $truyVan->where(fn ($q) => $q->where('maNguoiTao', $nguoiDung->getKey())
+                ->orWhere(fn ($q2) => $q2->where('trangThaiDuyet', 'Đã duyệt')->whereIn('maHocPhan', $hocPhanPhanCong)));
         }
 
         // Bộ lọc theo trạng thái duyệt và học phần
@@ -130,7 +132,8 @@ class CauHoiController extends Controller
         return view('cau-hoi.index', [
             'cauHois' => $truyVan->limit(200)->get(),
             'trangThai' => $trangThai,
-            'dangSinh' => ($trangThai['trang_thai'] ?? null) === 'Đang sinh',
+            'thamDinhTrangThai' => $thamDinh = Cache::get(\App\Jobs\ThamDinhCauHoiJob::khoaTrangThai($nguoiDung->getKey())),
+            'dangSinh' => ($trangThai['trang_thai'] ?? null) === 'Đang sinh' || ($thamDinh['trang_thai'] ?? null) === 'Đang thẩm định',
             'hocPhans' => HocPhan::orderBy('maHocPhan')->get(['maHocPhan', 'tenHocPhan']),
             'locTrangThai' => $locTrangThai,
             'locHocPhan' => $locHocPhan,
@@ -142,11 +145,8 @@ class CauHoiController extends Controller
     {
         $nguoiDung = $request->user();
 
-        // Giảng viên chỉ xem câu hỏi của mình
-        abort_if(
-            $nguoiDung->vaiTro->tenVaiTro === 'Giảng viên' && $cauHoi->maNguoiTao !== $nguoiDung->getKey(),
-            403
-        );
+        // Giảng viên xem câu của mình và câu Đã duyệt của học phần được phân công
+        abort_unless(QuyenCauHoi::duocXem($nguoiDung, $cauHoi), 403);
 
         $cauHoi->load([
             'hocPhan', 'clo', 'nguoiTao', 'nhatKyLLM',
@@ -155,14 +155,22 @@ class CauHoiController extends Controller
             'dapAnTuLuanYs' => fn ($q) => $q->orderBy('thuTu'),
         ]);
 
+        $trungLaps = KiemTraTrungLap::with(['cauHoi', 'cauHoiTrung'])
+            ->where(fn ($q) => $q->where('maCauHoi', $cauHoi->getKey())->orWhere('maCauHoiTrung', $cauHoi->getKey()))
+            ->orderByDesc('doTuongDong')
+            ->get()
+            // Chỉ cặp cùng loại, và câu kia người xem được phép xem (không lộ câu Nháp của người khác)
+            ->filter(fn ($kt) => $kt->cauHoi && $kt->cauHoiTrung
+                && $kt->cauHoi->loaiCauHoi === $kt->cauHoiTrung->loaiCauHoi
+                && QuyenCauHoi::duocXem($nguoiDung, $kt->cauHoi) && QuyenCauHoi::duocXem($nguoiDung, $kt->cauHoiTrung))
+            ->values();
+
         return view('cau-hoi.show', [
+            'duocThaoTac' => QuyenCauHoi::duocThaoTac($nguoiDung, $cauHoi),
             'cauHoi' => $cauHoi,
             'trongDeThi' => QuyenCauHoi::trongDeThi($cauHoi),
             'biKhoaSua' => QuyenCauHoi::biKhoaSua($cauHoi),
-            'trungLaps' => KiemTraTrungLap::with(['cauHoi', 'cauHoiTrung'])
-                ->where(fn ($q) => $q->where('maCauHoi', $cauHoi->getKey())->orWhere('maCauHoiTrung', $cauHoi->getKey()))
-                ->orderByDesc('doTuongDong')
-                ->get(),
+            'trungLaps' => $trungLaps,
         ]);
     }
 
@@ -171,7 +179,14 @@ class CauHoiController extends Controller
     {
         $ketQua = [];
 
-        foreach (KiemTraTrungLap::where('trangThaiCanhBao', 'Cảnh báo trùng lặp')->get(['maCauHoi', 'maCauHoiTrung', 'doTuongDong']) as $kt) {
+        foreach (KiemTraTrungLap::with(['cauHoi:maCauHoi,loaiCauHoi,trangThaiDuyet', 'cauHoiTrung:maCauHoi,loaiCauHoi,trangThaiDuyet'])->where('trangThaiCanhBao', 'Cảnh báo trùng lặp')->get() as $kt) {
+            // Chỉ tính cặp cùng loại câu hỏi (các cảnh báo cũ giữa hai loại khác nhau không còn ý nghĩa)
+            if (! $kt->cauHoi || ! $kt->cauHoiTrung || $kt->cauHoi->loaiCauHoi !== $kt->cauHoiTrung->loaiCauHoi) {
+                continue;
+            }
+            if ($kt->cauHoi->trangThaiDuyet === 'Từ chối' || $kt->cauHoiTrung->trangThaiDuyet === 'Từ chối') {
+                continue; // câu bị loại khỏi ngân hàng thì không còn gây trùng
+            }
             foreach ([(int) $kt->maCauHoi, (int) $kt->maCauHoiTrung] as $ma) {
                 $ketQua[$ma] = max($ketQua[$ma] ?? 0.0, (float) $kt->doTuongDong);
             }

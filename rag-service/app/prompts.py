@@ -32,6 +32,13 @@ def build_user_prompt(req, context_chunks: list[dict]) -> str:
             "Đáp án của mỗi câu chia thành nhiều ý nhỏ. MỖI Ý TỐI ĐA 0,5 ĐIỂM (quy định của trường); "
             f"tổng điểm các ý của một câu bằng đúng {req.diem_cau:g} điểm (ví dụ cần ít nhất {int(-(-req.diem_cau // 0.5))} ý)."
         )
+        if req.loai_cau_hoi.lower().startswith("vấn"):
+            yeu_cau_loai = (
+                "Đây là câu hỏi VẤN ĐÁP (thí sinh chuẩn bị rồi trình bày miệng trước giảng viên): câu hỏi ngắn gọn, rõ ràng, "
+                "một ý hỏi chính (ví dụ: trình bày, giải thích, so sánh, nêu ví dụ, phân tích tình huống), không dùng dạng chọn đáp án, "
+                "không yêu cầu viết dài hay tính toán quá nhiều bước. Đáp án là dàn ý các ý chính mà giảng viên mong thí sinh nêu được, "
+                "mỗi ý một câu ngắn. "
+            ) + yeu_cau_loai
 
     return (
         f"Học phần: {req.hoc_phan}\n"

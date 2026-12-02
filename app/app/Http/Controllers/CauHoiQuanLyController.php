@@ -7,6 +7,7 @@ use App\Models\NganHangDeThi\Clo;
 use App\Models\NganHangDeThi\DapAnTracNghiem;
 use App\Models\NganHangDeThi\DapAnTuLuanY;
 use App\Models\NganHangDeThi\KiemTraTrungLap;
+use App\Models\NganHangDeThi\ThamDinhCauHoi;
 use App\Services\KiemTraTrungLapService;
 use App\Support\MucDoBloom;
 use App\Support\NhatKy;
@@ -110,7 +111,7 @@ class CauHoiQuanLyController extends Controller
                 }
                 foreach ($cacY as $k => $y) {
                     if (! is_numeric($y['diem']) || (float) $y['diem'] <= 0 || (float) $y['diem'] > 0.5) {
-                        $v->errors()->add('y_diem', 'Ý '.($k + 1).': điểm phải lớn hơn 0 và tối đa 0,5 (BR-02).');
+                        $v->errors()->add('y_diem', 'Ý '.($k + 1).': điểm phải lớn hơn 0 và tối đa 0,5.');
                     }
                 }
             }
@@ -128,6 +129,7 @@ class CauHoiQuanLyController extends Controller
 
             DapAnTracNghiem::where('maCauHoi', $cauHoi->getKey())->delete();
             DapAnTuLuanY::where('maCauHoi', $cauHoi->getKey())->delete();
+            ThamDinhCauHoi::where('maCauHoi', $cauHoi->getKey())->delete(); // nội dung đã đổi: kết quả thẩm định cũ không còn đúng
 
             $thuTu = 0;
             if ($laTracNghiem) {
@@ -178,11 +180,19 @@ class CauHoiQuanLyController extends Controller
             'ngayDuyet' => now(),
         ]);
 
-        $this->danhDauDaXuLyCanhBao($cauHoi);
         NhatKy::ghi($request->user()->getKey(), 'Duyệt câu hỏi', 'Câu hỏi', $cauHoi->getKey());
 
-        return redirect()->route('cau-hoi.show', $cauHoi->getKey())
+        // Duyệt không làm mất cảnh báo trùng lặp: cảnh báo vẫn còn cho đến khi sửa/xóa một trong hai câu hoặc bấm bỏ qua
+        $conCanhBao = KiemTraTrungLap::where('trangThaiCanhBao', 'Cảnh báo trùng lặp')
+            ->where(fn ($q) => $q->where('maCauHoi', $cauHoi->getKey())->orWhere('maCauHoiTrung', $cauHoi->getKey()))
+            ->count();
+
+        $phanHoi = redirect()->route('cau-hoi.show', $cauHoi->getKey())
             ->with('thanh_cong', 'Đã duyệt, câu hỏi đã được lưu vào ngân hàng câu hỏi.');
+
+        return $conCanhBao > 0
+            ? $phanHoi->with('canh_bao', 'Câu hỏi này vẫn đang trùng lặp với '.$conCanhBao.' câu khác (xem mục "Kiểm tra trùng lặp"). Hãy sửa, xóa một trong hai câu hoặc bỏ qua cảnh báo nếu hai câu khác nhau thực sự.')
+            : $phanHoi;
     }
 
     public function tuChoi(Request $request, CauHoi $cauHoi): RedirectResponse
@@ -269,6 +279,7 @@ class CauHoiQuanLyController extends Controller
             DapAnTracNghiem::where('maCauHoi', $ma)->delete();
             DapAnTuLuanY::where('maCauHoi', $ma)->delete();
             KiemTraTrungLap::where('maCauHoi', $ma)->orWhere('maCauHoiTrung', $ma)->delete();
+            ThamDinhCauHoi::where('maCauHoi', $ma)->delete();
             $cauHoi->delete();
         });
 
@@ -279,6 +290,8 @@ class CauHoiQuanLyController extends Controller
     private function kiemTraLaiTrungLap(CauHoi $cauHoi): ?string
     {
         try {
+            // Nội dung đã đổi: quyết định "bỏ qua" trước đây không còn áp dụng
+            KiemTraTrungLap::where(fn ($q) => $q->where('maCauHoi', $cauHoi->getKey())->orWhere('maCauHoiTrung', $cauHoi->getKey()))->delete();
             $ketQua = app(KiemTraTrungLapService::class)->kiemTra([$cauHoi->fresh()]);
 
             return $ketQua['canh_bao'] > 0
@@ -289,7 +302,20 @@ class CauHoiQuanLyController extends Controller
         }
     }
 
-    /** UC-08: sau khi giảng viên duyệt hoặc từ chối, cảnh báo trùng lặp của câu đó chuyển thành "Đã xử lý". */
+    /** Giảng viên chủ động xác nhận hai câu khác nhau: cảnh báo trùng lặp của cặp này chuyển thành "Đã xử lý". */
+    public function boQuaCanhBaoTrung(Request $request, CauHoi $cauHoi, KiemTraTrungLap $kiemTra): RedirectResponse
+    {
+        $this->chanNeuKhongCoQuyen($request, $cauHoi);
+        abort_unless((int) $kiemTra->maCauHoi === (int) $cauHoi->getKey() || (int) $kiemTra->maCauHoiTrung === (int) $cauHoi->getKey(), 404);
+
+        $kiemTra->update(['trangThaiCanhBao' => 'Đã xử lý']);
+        NhatKy::ghi($request->user()->getKey(), 'Bỏ qua cảnh báo trùng lặp', 'Câu hỏi', $cauHoi->getKey(),
+            "Cặp #{$kiemTra->maCauHoi} và #{$kiemTra->maCauHoiTrung}, tương đồng ".number_format((float) $kiemTra->doTuongDong * 100, 1).'%');
+
+        return back()->with('thanh_cong', 'Đã bỏ qua cảnh báo trùng lặp của cặp câu hỏi này.');
+    }
+
+    /** Khi từ chối câu hỏi (loại khỏi ngân hàng), các cảnh báo trùng của câu đó không còn cần xử lý. */
     private function danhDauDaXuLyCanhBao(CauHoi $cauHoi): void
     {
         $ma = $cauHoi->getKey();
@@ -321,7 +347,7 @@ class CauHoiQuanLyController extends Controller
         abort_if(
             QuyenCauHoi::biKhoaSua($cauHoi),
             403,
-            'Câu hỏi nằm trong đề thi đã rời trạng thái Nháp nên bị khóa sửa (BR-15).'
+            'Câu hỏi nằm trong đề thi đã rời trạng thái Nháp nên bị khóa sửa.'
         );
     }
 }

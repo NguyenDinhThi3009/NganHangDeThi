@@ -59,7 +59,7 @@ class ChonDeThiService
             // BR-13: đề phải được duyệt chậm nhất 04 tuần trước ngày thi
             if ($deThi->ngayDuyet && $deThi->ngayDuyet->greaterThan($ngayThi->copy()->subWeeks(4)->endOfDay())) {
                 $canhBao[] = 'Đề được duyệt ngày '.$deThi->ngayDuyet->format('d/m/Y').', muộn hơn mốc 04 tuần trước ngày thi ('
-                    .$ngayThi->copy()->subWeeks(4)->format('d/m/Y').') (BR-13). Bạn có thể hủy lần chọn này để chọn đề khác.';
+                    .$ngayThi->copy()->subWeeks(4)->format('d/m/Y').'). Bạn có thể hủy lần chọn này để chọn đề khác.';
             }
 
             return ['su_dung' => $suDung, 'de_thi' => $deThi, 'canh_bao' => $canhBao];

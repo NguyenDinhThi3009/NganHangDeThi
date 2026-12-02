@@ -166,6 +166,11 @@ class SinhCauHoiJob implements ShouldQueue
                 $canhBao[] = 'Chưa kiểm tra được trùng lặp ('.Str::limit($loiTrung->getMessage(), 200).'). Chạy lại bằng lệnh: php artisan cau-hoi:kiem-tra-trung-lap';
             }
 
+            // Tự động thẩm định Bloom/độ khó/độ phân hóa (UC-06), chạy nền riêng để không làm chậm kết quả sinh
+            if (config('rag.tham_dinh_tu_dong') && $daTao) {
+                ThamDinhCauHoiJob::dispatch($this->maNguoiDung, array_map(fn ($c) => (int) $c->getKey(), $daTao));
+            }
+
             $thongBao = count($cauHois).' câu hỏi đã được lưu (trạng thái Nháp).';
             if ($soCanhBaoTrung > 0) {
                 $thongBao .= " Có {$soCanhBaoTrung} câu bị cảnh báo trùng lặp, xem cột Trùng lặp trong danh sách.";

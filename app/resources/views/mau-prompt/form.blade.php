@@ -11,6 +11,8 @@
         @endif
         @if ($loai === 'Sinh câu hỏi')
             <div class="ghi-chu" style="margin-bottom:10px;">Đây là phần vai trò và nguyên tắc gửi cho mô hình (system prompt). Hệ thống luôn tự thêm phần ngữ cảnh trích từ tài liệu, yêu cầu theo CLO/Bloom/độ khó và định dạng JSON của câu hỏi, nên không cần viết lại các phần đó. Nội dung phải nhắc mô hình trả lời bằng JSON.</div>
+        @elseif ($loai === 'Thẩm định')
+            <div class="ghi-chu" style="margin-bottom:10px;">Đây là phần vai trò và tiêu chí thẩm định (system prompt). Hệ thống tự thêm nội dung từng câu hỏi, đáp án, CLO và định dạng JSON kết quả. Nội dung phải nhắc mô hình trả lời bằng JSON.</div>
         @endif
         @unless ($daAPDung)
             <div class="canh-bao">Hệ thống chưa gọi LLM cho tác vụ này nên phiên bản chỉ được lưu sẵn.</div>

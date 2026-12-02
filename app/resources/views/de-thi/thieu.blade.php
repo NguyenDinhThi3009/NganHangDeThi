@@ -52,7 +52,7 @@
             <a class="nut nut-xam" href="{{ route('ma-tran.show', $maTran->maMaTranDeThi) }}">Xem ma trận</a>
         </div>
         @if ($hinhThuc === 'Vấn đáp')
-            <div class="ghi-chu" style="margin-top:10px;">Chức năng sinh câu hỏi hiện chỉ tạo câu Trắc nghiệm và Tự luận; câu Vấn đáp cần nhập tay.</div>
+            <div class="ghi-chu" style="margin-top:10px;">Có thể sinh câu Vấn đáp bằng AI: chọn loại câu hỏi "Vấn đáp" ở trang sinh câu hỏi.</div>
         @endif
     </div>
 @endsection

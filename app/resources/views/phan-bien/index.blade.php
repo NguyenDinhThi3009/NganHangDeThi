@@ -6,7 +6,7 @@
     <h2>Phản biện đề thi</h2>
 
     @unless ($coPhanCong)
-        <div class="canh-bao">Bạn chưa được phân công phản biện học phần nào. Hãy nhờ Trưởng bộ môn phân công (BR-10, UC-20).</div>
+        <div class="canh-bao">Bạn chưa được phân công phản biện học phần nào. Hãy nhờ Trưởng bộ môn phân công.</div>
     @endunless
 
     <h3>Đề đang chờ phản biện</h3>

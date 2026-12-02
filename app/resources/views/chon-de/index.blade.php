@@ -12,7 +12,7 @@
         @if (session('goi_y_ngan_hang'))
             <div class="canh-bao">
                 <a href="{{ route('ngan-hang.show', session('goi_y_ngan_hang')) }}">Xem cơ cấu ngân hàng đề của học phần này</a>
-                để biết còn thiếu bao nhiêu đề (UC-17).
+                để biết còn thiếu bao nhiêu đề.
             </div>
         @endif
 
@@ -54,8 +54,8 @@
                 </select>
             </div>
             <div class="ghi-chu" style="margin-top:8px;">
-                Hệ thống loại các đề đã dùng trong học kỳ này (BR-08), chọn ngẫu nhiên trong các đề đã duyệt còn lại và ghi nhận lần sử dụng.
-                Đề được duyệt muộn hơn mốc 04 tuần trước ngày thi sẽ có cảnh báo (BR-13).
+                Hệ thống loại các đề đã dùng trong học kỳ này, chọn ngẫu nhiên trong các đề đã duyệt còn lại và ghi nhận lần sử dụng.
+                Đề được duyệt muộn hơn mốc 04 tuần trước ngày thi sẽ có cảnh báo.
             </div>
 
             <div class="hang-nut"><button type="submit">Chọn ngẫu nhiên đề thi</button></div>

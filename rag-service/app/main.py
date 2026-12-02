@@ -1,10 +1,12 @@
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 
-from . import ctdt, embedding, generator, llm, pdf_pages, syllabus, vector_store
+from . import assessor, ctdt, embedding, generator, llm, pdf_pages, syllabus, vector_store
 from .chunking import chunk_pages
 from .config import settings
 from .extract import SUPPORTED, UnsupportedFormat, extract_pages
 from .schemas import (
+    AssessRequest,
+    AssessResponse,
     ChunkInfo,
     CtdtResponse,
     DeleteDocumentRequest,
@@ -123,6 +125,17 @@ def generate(request: GenerateRequest) -> GenerateResponse:
         raise HTTPException(502, str(exc))
     except Exception as exc:
         raise HTTPException(502, f"Lỗi khi sinh câu hỏi: {exc}")
+
+
+@app.post("/v1/questions/assess", response_model=AssessResponse)
+def assess(request: AssessRequest) -> AssessResponse:
+    """Thẩm định Bloom, độ khó, độ phân hóa cho một nhóm câu hỏi (UC-06)."""
+    try:
+        return assessor.assess_questions(request)
+    except (llm.LLMError, generator.BadLLMOutput) as exc:
+        raise HTTPException(502, str(exc))
+    except Exception as exc:
+        raise HTTPException(502, f"Lỗi khi thẩm định câu hỏi: {exc}")
 
 
 @app.post("/v1/questions/check", response_model=DuplicateResponse)

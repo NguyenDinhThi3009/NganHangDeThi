@@ -13,7 +13,7 @@ use Illuminate\View\View;
 class MauPromptController extends Controller
 {
     /** Loại tác vụ => đã được hệ thống áp dụng chưa. */
-    public const LOAI = ['Sinh câu hỏi' => true, 'Thẩm định' => false, 'Embedding' => false];
+    public const LOAI = ['Sinh câu hỏi' => true, 'Thẩm định' => true, 'Embedding' => false];
 
     public function index(Request $request): View
     {
@@ -63,7 +63,7 @@ class MauPromptController extends Controller
         if ($noiDung === '') {
             return back()->withInput()->withErrors(['noi_dung' => 'Nội dung prompt không được để trống.']);
         }
-        if ($d['loai'] === 'Sinh câu hỏi' && ! preg_match('/json/i', $noiDung)) {
+        if (in_array($d['loai'], ['Sinh câu hỏi', 'Thẩm định'], true) && ! preg_match('/json/i', $noiDung)) {
             return back()->withInput()->withErrors(['noi_dung' => 'Prompt sinh câu hỏi phải yêu cầu mô hình trả lời bằng JSON (hệ thống đọc kết quả theo định dạng JSON).']);
         }
 

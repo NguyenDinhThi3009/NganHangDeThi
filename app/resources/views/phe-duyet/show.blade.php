@@ -16,7 +16,7 @@
             <div class="loi-khung"><strong>Đề đã bị từ chối.</strong> {{ $lyDoTuChoi }}</div>
         @endif
         @foreach ($deTrung as $t)
-            <div class="canh-bao">Đề trùng {{ number_format($t['ty_le'], 1, ',', '') }}% số câu với đề đã duyệt <a href="{{ route('phe-duyet.show', $t['ma']) }}">#{{ $t['ma'] }} - {{ $t['ten'] }}</a>. Quy định yêu cầu các đề khác nhau tối thiểu 70% (BR-09), bạn cân nhắc khi phê duyệt.</div>
+            <div class="canh-bao">Đề trùng {{ number_format($t['ty_le'], 1, ',', '') }}% số câu với đề đã duyệt <a href="{{ route('phe-duyet.show', $t['ma']) }}">#{{ $t['ma'] }} - {{ $t['ten'] }}</a>. Quy định yêu cầu các đề khác nhau tối thiểu 70%, bạn cân nhắc khi phê duyệt.</div>
         @endforeach
 
         @if ($deThi->trangThai === 'Chờ duyệt')

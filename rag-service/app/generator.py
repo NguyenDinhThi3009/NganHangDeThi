@@ -61,15 +61,17 @@ def _to_search_results(hits: list[dict]) -> list[SearchResult]:
     ]
 
 
-def _ask_llm(messages: list[dict], deadline: float | None = None) -> tuple[dict, int, int, list[str]]:
+def _ask_llm(messages: list[dict], deadline: float | None = None) -> tuple[dict, int, int, list[str], str]:
     """Gọi LLM, nếu JSON hỏng thì hỏi lại 1 lần kèm yêu cầu sửa. Trả về (dữ liệu, token vào, token ra, cảnh báo)."""
     tokens_in = tokens_out = 0
+    model_used = ""
     warnings: list[str] = []
     last_error: BadLLMOutput | None = None
     tail = ""
 
     for attempt in range(1, MAX_ATTEMPTS + 1):
         content, usage = llm.chat(messages, deadline=deadline)
+        model_used = usage.get("model") or model_used
         tokens_in += usage.get("prompt_tokens") or 0
         tokens_out += usage.get("completion_tokens") or 0
         truncated = usage.get("finish_reason") == "length"
@@ -79,7 +81,7 @@ def _ask_llm(messages: list[dict], deadline: float | None = None) -> tuple[dict,
                 warnings.append("Phản hồi của mô hình bị cắt do hết giới hạn độ dài; các câu cuối có thể bị thiếu.")
             if attempt > 1:
                 warnings.append(f"Phải hỏi lại mô hình {attempt} lần vì lần đầu trả về JSON không hợp lệ.")
-            return data, tokens_in, tokens_out, warnings
+            return data, tokens_in, tokens_out, warnings, model_used
         except BadLLMOutput as exc:
             last_error = exc
             tail = content[-200:].replace("\n", " ")
@@ -106,7 +108,7 @@ def generate_questions(req: GenerateRequest) -> GenerateResponse:
     if not hits:
         raise NoContextError("Chưa có tài liệu nào được nạp (hoặc không tìm thấy đoạn liên quan).")
 
-    data, tokens_in, tokens_out, warnings = _ask_llm(
+    data, tokens_in, tokens_out, warnings, model_used = _ask_llm(
         [
             {"role": "system", "content": (req.system_prompt or "").strip() or SYSTEM_PROMPT},
             {"role": "user", "content": build_user_prompt(req, hits)},
@@ -169,10 +171,10 @@ def generate_questions(req: GenerateRequest) -> GenerateResponse:
                 continue
             tong = round(sum(p.diem for p in parts), 2)
             if any(p.diem <= 0 or p.diem > 0.5 + 1e-9 for p in parts):
-                warnings.append(f"Câu {i} bị bỏ vì có ý vượt 0,5 điểm hoặc điểm không dương (BR-02).")
+                warnings.append(f"Câu {i} bị bỏ vì có ý chấm quá 0,5 điểm hoặc có ý không có điểm.")
                 continue
             if abs(tong - req.diem_cau) > 0.01:
-                warnings.append(f"Câu {i} bị bỏ vì tổng điểm các ý là {tong:g}, yêu cầu {req.diem_cau:g} (BR-02).")
+                warnings.append(f"Câu {i} bị bỏ vì tổng điểm các ý là {tong:g} trong khi câu này phải đủ {req.diem_cau:g} điểm.")
                 continue
             q.y_dap_an_tu_luan = parts
         questions.append(q)
@@ -184,7 +186,7 @@ def generate_questions(req: GenerateRequest) -> GenerateResponse:
         questions=questions,
         canh_bao=warnings,
         ngu_canh=_to_search_results(hits),
-        ten_model=llm.settings.llm_model or "",
+        ten_model=model_used or llm.settings.llm_model or "",
         so_token_vao=tokens_in or None,
         so_token_ra=tokens_out or None,
         thoi_gian_xu_ly_ms=int((time.time() - started) * 1000),

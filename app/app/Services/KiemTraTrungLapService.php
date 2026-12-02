@@ -39,7 +39,7 @@ class KiemTraTrungLapService
                         'ma_hoc_phan' => $c->maHocPhan,
                         'noi_dung' => $c->noiDungCauHoi,
                     ])->values()->all(),
-                    'top_k' => 5,
+                    'top_k' => 15, // lấy rộng hơn vì các câu khác loại sẽ bị loại bỏ sau khi tìm
                 ]);
 
             if ($phanHoi->failed()) {
@@ -103,9 +103,11 @@ class KiemTraTrungLapService
 
         $nguong = (float) config('rag.nguong_trung_lap');
 
-        // Chỉ so với câu còn tồn tại trong MySQL và không bị từ chối (vector câu đã xóa có thể còn sót trong Qdrant)
+        // Chỉ so với câu còn tồn tại trong MySQL, không bị từ chối (vector câu đã xóa có thể còn sót trong Qdrant)
+        // và CÙNG LOẠI câu hỏi (tự luận chỉ so với tự luận, trắc nghiệm với trắc nghiệm, vấn đáp với vấn đáp)
         $conHieuLuc = CauHoi::whereIn('maCauHoi', array_map(fn ($n) => (int) $n['ma_cau_hoi'], $hangXom))
             ->where('trangThaiDuyet', '!=', 'Từ chối')
+            ->where('loaiCauHoi', $cauHoi->loaiCauHoi)
             ->pluck('maCauHoi')
             ->map(fn ($v) => (int) $v)
             ->all();

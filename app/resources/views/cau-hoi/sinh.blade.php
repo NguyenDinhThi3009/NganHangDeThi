@@ -69,9 +69,9 @@
                 <label for="so_luong">Số câu cần sinh (1 - 10)</label>
                 <input type="text" id="so_luong" name="so_luong" value="{{ old('so_luong', 3) }}" required>
 
-                <label for="diem_cau">Điểm của mỗi câu tự luận (mỗi ý tối đa 0,5 điểm)</label>
+                <label for="diem_cau">Điểm của mỗi câu tự luận / vấn đáp (mỗi ý tối đa 0,5 điểm)</label>
                 <input type="text" id="diem_cau" name="diem_cau" value="{{ old('diem_cau', 2) }}">
-                <div class="ghi-chu">Chỉ áp dụng cho câu tự luận. Phải là bội số của 0,5 (ví dụ 2 hoặc 3).</div>
+                <div class="ghi-chu">Chỉ áp dụng cho câu tự luận và vấn đáp (điểm này chỉ dùng để chia trọng số các ý; điểm thật của câu do đề thi quyết định). Phải là bội số của 0,5 (ví dụ 2 hoặc 3).</div>
 
                 <label>Tài liệu làm nguồn</label>
                 @forelse ($taiLieus as $tl)

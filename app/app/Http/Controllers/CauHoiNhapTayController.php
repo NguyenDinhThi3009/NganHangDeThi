@@ -99,11 +99,11 @@ class CauHoiNhapTayController extends Controller
                 }
             } else {
                 if (! $cacY) {
-                    $v->errors()->add('y_noi_dung', 'Câu này cần ít nhất một ý đáp án (BR-03).');
+                    $v->errors()->add('y_noi_dung', 'Câu này cần ít nhất một ý đáp án.');
                 }
                 foreach ($cacY as $k => $y) {
                     if (! is_numeric($y['diem']) || (float) $y['diem'] <= 0 || (float) $y['diem'] > 0.5) {
-                        $v->errors()->add('y_diem', 'Ý '.($k + 1).': điểm phải lớn hơn 0 và tối đa 0,5 (BR-02).');
+                        $v->errors()->add('y_diem', 'Ý '.($k + 1).': điểm phải lớn hơn 0 và tối đa 0,5.');
                     }
                 }
             }
@@ -156,6 +156,10 @@ class CauHoiNhapTayController extends Controller
             }
         } catch (Throwable) {
             $canhBao = 'Chưa kiểm tra được trùng lặp lúc này (RAG service hoặc Qdrant chưa chạy). Câu hỏi đã được lưu.';
+        }
+
+        if (config('rag.tham_dinh_tu_dong')) {
+            \App\Jobs\ThamDinhCauHoiJob::dispatch($request->user()->getKey(), [(int) $cauHoi->getKey()]);
         }
 
         return redirect()->route('cau-hoi.show', $cauHoi->getKey())

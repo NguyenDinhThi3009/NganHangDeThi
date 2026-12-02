@@ -24,6 +24,9 @@
         </table>
 
         {{-- Nút thao tác --}}
+        @if (! $duocThaoTac)
+            <div class="ghi-chu">Câu hỏi do {{ $cauHoi->nguoiTao?->hoTen }} tạo. Bạn chỉ có quyền xem; chỉ người tạo hoặc Quản trị viên được sửa, xóa.</div>
+        @else
         <div class="hang-nut">
             @if ($cauHoi->trangThaiDuyet === 'Nháp')
                 <form method="POST" action="{{ route('cau-hoi.duyet', $cauHoi->maCauHoi) }}">
@@ -51,9 +54,10 @@
             @endif
         </div>
         @if ($biKhoaSua)
-            <div class="ghi-chu">Câu hỏi nằm trong đề thi đã rời trạng thái Nháp nên bị khóa sửa (BR-15).</div>
+            <div class="ghi-chu">Câu hỏi nằm trong đề thi đã rời trạng thái Nháp nên bị khóa sửa.</div>
         @elseif ($trongDeThi)
             <div class="ghi-chu">Câu hỏi đang nằm trong một đề thi nên không xóa được.</div>
+        @endif
         @endif
 
         @if ($cauHoi->dapAnTracNghiems->isNotEmpty())
@@ -78,6 +82,36 @@
             </table>
         @endif
 
+        <h3>Thẩm định bằng AI</h3>
+        @php $td = $cauHoi->thamDinh; @endphp
+        @if (! $td)
+            <p class="ghi-chu">Câu hỏi chưa được thẩm định. @if ($duocThaoTac)Hệ thống tự thẩm định sau khi tạo; nếu chưa thấy kết quả, hãy bấm nút bên dưới.@endif</p>
+        @else
+            @php
+                $bloomHienTai = $cauHoi->mucDoBloom;
+                $khacBloom = $td->bloomDeXuat && $td->bloomDeXuat !== $bloomHienTai && $td->bloomDeXuat !== 'Chưa xác định';
+                $khacKho = $td->doKhoDeXuat && $td->doKhoDeXuat !== $cauHoi->doKho;
+            @endphp
+            <table>
+                <thead><tr><th></th><th>Hiện tại</th><th>AI đề xuất</th></tr></thead>
+                <tbody>
+                    <tr><th>Mức Bloom</th><td>{{ \App\Support\MucDoBloom::sangNhan($bloomHienTai) }}</td><td>{{ \App\Support\MucDoBloom::sangNhan($td->bloomDeXuat) }} @if ($khacBloom)<strong style="color:#b45309;">(khác)</strong>@endif</td></tr>
+                    <tr><th>Độ khó</th><td>{{ $cauHoi->doKho }}</td><td>{{ $td->doKhoDeXuat }} @if ($khacKho)<strong style="color:#b45309;">(khác)</strong>@endif</td></tr>
+                    <tr><th>Độ phân hóa (0 - 1)</th><td colspan="2">{{ number_format((float) $td->doPhanHoa, 2, ',', '') }}</td></tr>
+                    <tr><th>Nhận xét</th><td colspan="2">{{ $td->lyDo }}</td></tr>
+                </tbody>
+            </table>
+            <div class="ghi-chu">Thẩm định lúc {{ $td->ngayThamDinh?->format('d/m/Y H:i') }}. Kết quả chỉ mang tính tham khảo; mức Bloom và độ khó chỉ đổi khi bạn bấm áp dụng.</div>
+        @endif
+        @if ($duocThaoTac)
+            <div class="hang-nut">
+                @if ($td && ($khacBloom || $khacKho))
+                    <form method="POST" action="{{ route('cau-hoi.ap-dung-tham-dinh', $cauHoi->maCauHoi) }}">@csrf<button type="submit" class="nut-xanh">Áp dụng đề xuất</button></form>
+                @endif
+                <form method="POST" action="{{ route('cau-hoi.tham-dinh', $cauHoi->maCauHoi) }}">@csrf<button type="submit" class="nut-xam">{{ $td ? 'Thẩm định lại' : 'Thẩm định bằng AI' }}</button></form>
+            </div>
+        @endif
+
         <h3>Kiểm tra trùng lặp</h3>
         @if ($trungLaps->isEmpty())
             <p class="ghi-chu">
@@ -89,7 +123,7 @@
             </p>
         @else
             <table>
-                <thead><tr><th>Câu hỏi gần nghĩa nhất</th><th>Độ tương đồng</th><th>Kết quả</th><th>Ngưỡng áp dụng</th><th>Ngày kiểm tra</th></tr></thead>
+                <thead><tr><th>Câu hỏi gần nghĩa nhất</th><th>Độ tương đồng</th><th>Kết quả</th><th>Ngưỡng áp dụng</th><th>Ngày kiểm tra</th>@if ($duocThaoTac)<th></th>@endif</tr></thead>
                 <tbody>
                     @foreach ($trungLaps as $kt)
                         @php
@@ -105,9 +139,19 @@
                                 @endif
                             </td>
                             <td>{{ number_format((float) $kt->doTuongDong * 100, 1, ',', '') }}%</td>
-                            <td><strong>{{ $kt->trangThaiCanhBao }}</strong></td>
+                            <td><strong>{{ $kt->trangThaiCanhBao === 'Đã xử lý' ? 'Đã bỏ qua cảnh báo' : $kt->trangThaiCanhBao }}</strong></td>
                             <td>{{ number_format((float) $kt->nguongApDung * 100, 0) }}%</td>
                             <td>{{ $kt->ngayKiemTra?->format('d/m/Y H:i') }}</td>
+                            @if ($duocThaoTac)
+                                <td>
+                                    @if ($kt->trangThaiCanhBao === 'Cảnh báo trùng lặp')
+                                        <form method="POST" action="{{ route('cau-hoi.bo-qua-trung', [$cauHoi->maCauHoi, $kt->maKiemTraTrungLap]) }}" onsubmit="return confirm('Xác nhận hai câu này khác nhau và bỏ qua cảnh báo?');">
+                                            @csrf
+                                            <button type="submit" class="nut-xam">Bỏ qua cảnh báo</button>
+                                        </form>
+                                    @endif
+                                </td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>

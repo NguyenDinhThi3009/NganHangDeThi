@@ -211,7 +211,7 @@ class SuaDeThiController extends Controller
     private function chanNeuKhongSua(Request $request, DeThi $deThi): void
     {
         abort_unless($this->duocThaoTac($request, $deThi), 403);
-        abort_unless($deThi->trangThai === 'Nháp', 403, 'Chỉ sửa được đề ở trạng thái Nháp (các câu hỏi đã bị khóa, BR-15).');
+        abort_unless($deThi->trangThai === 'Nháp', 403, 'Chỉ sửa được đề ở trạng thái Nháp (các câu hỏi đã bị khóa).');
     }
 
     private function duocThaoTac(Request $request, DeThi $deThi): bool

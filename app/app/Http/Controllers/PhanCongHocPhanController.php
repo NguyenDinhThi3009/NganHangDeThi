@@ -80,7 +80,7 @@ class PhanCongHocPhanController extends Controller
         // BR-10: thạc sĩ trở lên
         if (! HocVi::tuThacSiTroLen($nguoi->trinhDoHocVi)) {
             $hienTai = $nguoi->trinhDoHocVi ? "hiện ghi: {$nguoi->trinhDoHocVi}" : 'chưa khai báo trình độ học vị';
-            throw ValidationException::withMessages(['ma_nguoi_dung' => "{$nguoi->hoTen} chưa đủ điều kiện (BR-10: thạc sĩ trở lên; {$hienTai})."]);
+            throw ValidationException::withMessages(['ma_nguoi_dung' => "{$nguoi->hoTen} chưa đủ điều kiện (cần từ thạc sĩ trở lên; {$hienTai})."]);
         }
 
         $cungKy = PhanCongHocPhan::where('maHocPhan', $hocPhan->maHocPhan)->where('maNguoiDung', $nguoi->getKey())

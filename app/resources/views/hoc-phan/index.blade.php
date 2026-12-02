@@ -5,7 +5,10 @@
 @section('noi_dung')
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <h2 style="margin:0;">Học phần</h2>
-        <a class="nut" href="{{ route('hoc-phan.nhap') }}">+ Nhập từ đề cương chi tiết</a>
+        <div>
+            <a class="nut nut-xanh" href="{{ route('hoc-phan.tao') }}">+ Thêm học phần</a>
+            <a class="nut" href="{{ route('hoc-phan.nhap') }}">+ Nhập từ đề cương chi tiết</a>
+        </div>
     </div>
 
     <table>

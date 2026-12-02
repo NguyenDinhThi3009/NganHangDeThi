@@ -17,6 +17,10 @@
         </table>
 
         <div class="hang-nut">
+            <a class="nut nut-xanh" href="{{ route('chon-de.bien-ban', $suDung->maSuDung) }}" target="_blank">Xuất biên bản chọn đề</a>
+        </div>
+
+        <div class="hang-nut">
             <form method="GET" action="{{ route('chon-de.xuat', $suDung->maSuDung) }}" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
                 <strong>Xuất file:</strong>
                 @if ($cacMa)

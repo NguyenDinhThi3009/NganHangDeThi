@@ -256,7 +256,7 @@ class DeThiController extends Controller
         $deThi->update(['trangThai' => 'Chờ phản biện']);
         NhatKy::ghi($request->user()->getKey(), 'Gửi phản biện đề thi', 'Đề thi', $deThi->getKey());
 
-        return back()->with('thanh_cong', 'Đã gửi đề thi đi phản biện. Các câu hỏi trong đề đã bị khóa sửa (BR-15).');
+        return back()->with('thanh_cong', 'Đã gửi đề thi đi phản biện. Các câu hỏi trong đề đã bị khóa sửa.');
     }
 
     public function destroy(Request $request, DeThi $deThi): RedirectResponse

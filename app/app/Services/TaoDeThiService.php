@@ -232,7 +232,7 @@ class TaoDeThiService
             if ($diem === null) {
                 $ten = $hinhThuc === 'Vấn đáp' ? ($maNhom === 1 ? 'nhóm câu hỏi bắt buộc' : 'nhóm câu hỏi thêm') : 'đề thi';
                 $loi[] = 'Không chia được '.rtrim(rtrim(number_format((float) $tongTheoNhom[$maNhom], 2, ',', ''), '0'), ',')
-                    ." điểm cho {$ten} mà vẫn giữ mỗi ý tối đa 0,5 điểm (BR-02): các câu được chọn không đủ số ý đáp án. "
+                    ." điểm cho {$ten} mà vẫn giữ mỗi ý tối đa 0,5 điểm: các câu được chọn không đủ số ý đáp án. "
                     .($hinhThuc === 'Vấn đáp'
                         ? 'Hãy giảm điểm của nhóm này (đổi điểm phần bắt buộc), tăng số câu trong ma trận hoặc bổ sung ý đáp án cho câu hỏi.'
                         : 'Hãy tăng số câu trong ma trận hoặc bổ sung ý đáp án cho câu hỏi.');
@@ -267,19 +267,19 @@ class TaoDeThiService
         // BR-01
         $tong = round(array_sum(array_map(fn ($m) => (float) $m['diemSo'], $muc)), 2);
         if (abs($tong - DiemDeThi::TONG_DIEM) > 0.001) {
-            $loi[] = 'Tổng điểm các câu là '.number_format($tong, 2, ',', '').', phải bằng 10 (BR-01).';
+            $loi[] = 'Tổng điểm các câu là '.number_format($tong, 2, ',', '').', phải bằng 10.';
         }
 
         if ($hinhThuc === 'Trắc nghiệm') {
             if ($n < 30 || $n > 60) {
-                $loi[] = "Đề trắc nghiệm phải có từ 30 đến 60 câu (BR-05), ma trận hiện cho {$n} câu. Hãy chỉnh lại tổng số câu của ma trận.";
+                $loi[] = "Đề trắc nghiệm phải có từ 30 đến 60 câu, ma trận hiện cho {$n} câu. Hãy chỉnh lại tổng số câu của ma trận.";
             }
             if ($lamBai === null || $lamBai < 30 || $lamBai > 60) {
-                $loi[] = 'Thời gian làm bài của đề trắc nghiệm phải từ 30 đến 60 phút (BR-05).';
+                $loi[] = 'Thời gian làm bài của đề trắc nghiệm phải từ 30 đến 60 phút.';
             }
             foreach ($muc as $m) {
                 foreach (QuyenCauHoi::loiToanVen($m['cauHoi']) as $l) {
-                    $loi[] = "Câu #{$m['cauHoi']->maCauHoi}: {$l} (BR-05).";
+                    $loi[] = "Câu #{$m['cauHoi']->maCauHoi}: {$l}.";
                 }
             }
             if ($hocPhan && $hocPhan->soTinChi > 0) {
@@ -295,23 +295,23 @@ class TaoDeThiService
 
         if ($hinhThuc === 'Tự luận') {
             if ($n < 2) {
-                $loi[] = 'Đề tự luận phải có ít nhất 2 câu hỏi (BR-04).';
+                $loi[] = 'Đề tự luận phải có ít nhất 2 câu hỏi.';
             }
             if ($lamBai === null || $lamBai < 30 || $lamBai > 75) {
-                $loi[] = 'Thời gian làm bài của đề tự luận phải từ 30 đến 75 phút (BR-04).';
+                $loi[] = 'Thời gian làm bài của đề tự luận phải từ 30 đến 75 phút.';
             }
         }
 
         if ($hinhThuc === 'Vấn đáp') {
             $soBatBuoc = count(array_filter($muc, fn ($m) => (int) $m['phan'] === 1));
             if ($soBatBuoc < 1 || $soBatBuoc > 2) {
-                $loi[] = "Đề vấn đáp phải có 1 đến 2 câu hỏi bắt buộc (BR-06), hiện có {$soBatBuoc} câu.";
+                $loi[] = "Đề vấn đáp phải có 1 đến 2 câu hỏi bắt buộc, hiện có {$soBatBuoc} câu.";
             }
             if ($chuanBi === null || $chuanBi < 1 || $chuanBi > 15) {
-                $loi[] = 'Thời gian chuẩn bị của đề vấn đáp phải từ 1 đến 15 phút (BR-06).';
+                $loi[] = 'Thời gian chuẩn bị của đề vấn đáp phải từ 1 đến 15 phút.';
             }
             if ($traLoi === null || $traLoi < 1 || $traLoi > 7) {
-                $loi[] = 'Thời gian trình bày của đề vấn đáp phải từ 1 đến 7 phút (BR-06).';
+                $loi[] = 'Thời gian trình bày của đề vấn đáp phải từ 1 đến 7 phút.';
             }
         }
 
@@ -319,13 +319,13 @@ class TaoDeThiService
         foreach ($muc as $m) {
             $goc = $this->diemGocCacY($m['cauHoi']);
             if ($goc === []) {
-                $loi[] = "Câu #{$m['cauHoi']->maCauHoi} chưa có đáp án chi tiết theo ý (BR-03).";
+                $loi[] = "Câu #{$m['cauHoi']->maCauHoi} chưa có đáp án chi tiết theo ý.";
 
                 continue;
             }
             $cacY = DiemDeThi::quyDoiCacY($goc, (float) $m['diemSo']);
             if ($cacY === [] || max($cacY) > DiemDeThi::DIEM_Y_TOI_DA + 0.0001 || abs(array_sum($cacY) - (float) $m['diemSo']) > 0.005) {
-                $loi[] = "Câu #{$m['cauHoi']->maCauHoi} ({$m['diemSo']} điểm) có ý vượt 0,5 điểm sau khi quy đổi (BR-02).";
+                $loi[] = "Câu #{$m['cauHoi']->maCauHoi} ({$m['diemSo']} điểm) có ý vượt 0,5 điểm sau khi quy đổi.";
             }
         }
 

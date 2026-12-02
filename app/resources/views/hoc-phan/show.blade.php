@@ -6,7 +6,16 @@
     <p><a href="{{ route('hoc-phan.index') }}">&larr; Danh sách học phần</a></p>
 
     <div class="the">
-        <h2>{{ $hocPhan->maHocPhan }} - {{ $hocPhan->tenHocPhan }}</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+            <h2 style="margin:0;">{{ $hocPhan->maHocPhan }} - {{ $hocPhan->tenHocPhan }}</h2>
+            <div style="display:flex; gap:8px;">
+                <a class="nut" href="{{ route('hoc-phan.sua', $hocPhan->maHocPhan) }}">Sửa</a>
+                <form method="POST" action="{{ route('hoc-phan.xoa', $hocPhan->maHocPhan) }}" onsubmit="return confirm('Xóa học phần {{ $hocPhan->maHocPhan }} cùng CLO và ma trận PLO của nó?');">
+                    @csrf @method('DELETE')
+                    <button type="submit" class="nut-do">Xóa</button>
+                </form>
+            </div>
+        </div>
 
         <table>
             <tbody>
