@@ -150,9 +150,16 @@ class TaiLieuController extends Controller
         return redirect()->route('tai-lieu.index')->with('thanh_cong', 'Đã đưa tài liệu vào hàng đợi xử lý lại.');
     }
 
-    // Chỉ Quản trị viên (UC-19, FR-20): xóa tài liệu cùng các đoạn và vector của nó
+    // Quản trị viên xóa mọi tài liệu; giảng viên chỉ xóa tài liệu do mình tải lên (UC-19, FR-20)
     public function xoa(Request $request, TaiLieu $taiLieu): RedirectResponse
     {
+        $nguoiDung = $request->user();
+        abort_unless(
+            $nguoiDung->vaiTro->tenVaiTro === 'Quản trị viên' || $taiLieu->maNguoiTaiLen === $nguoiDung->getKey(),
+            403,
+            'Bạn chỉ được xóa tài liệu do chính mình tải lên.'
+        );
+
         if ($taiLieu->trangThaiXuLy === 'Đang xử lý') {
             return back()->with('loi', 'Tài liệu đang được xử lý, hãy thử lại sau khi xử lý xong.');
         }

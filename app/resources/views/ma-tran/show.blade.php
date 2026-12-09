@@ -66,14 +66,14 @@
             </thead>
             <tbody>
                 @foreach ($hang as $h)
-                    <tr @if ($h['thieu'] > 0) style="background:#fef2f2;" @endif>
+                    <tr @if ($h['thieu'] > 0) style="background:var(--do-nen);" @endif>
                         <td>{{ $h['dong']->clo?->kyHieu }}</td>
                         <td>{{ $h['nhan_bloom'] }}</td>
                         <td>{{ $h['dong']->doKho }}</td>
                         <td>{{ $h['dong']->soLuongCau }}</td>
                         <td>{{ $h['duyet'] }} ({{ $h['tn'] }} / {{ $h['tl'] }})</td>
                         <td>{{ $h['nhap'] }}</td>
-                        <td>@if ($h['thieu'] > 0)<strong style="color:#b91c1c;">{{ $h['thieu'] }}</strong>@else 0 @endif</td>
+                        <td>@if ($h['thieu'] > 0)<strong style="color:var(--do);">{{ $h['thieu'] }}</strong>@else 0 @endif</td>
                     </tr>
                 @endforeach
                 <tr>

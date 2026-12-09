@@ -56,9 +56,9 @@ Route::middleware('auth')->group(function () {
                 ->middleware('vaitro:Quản trị viên')
                 ->name('xu-ly-lai');
 
-            // Xóa tài liệu (FR-20): chỉ Quản trị viên
+            // Xóa tài liệu: Quản trị viên xóa mọi tài liệu, giảng viên chỉ xóa tài liệu do mình tải lên
             Route::delete('/{taiLieu}', [TaiLieuController::class, 'xoa'])
-                ->middleware('vaitro:Quản trị viên')
+                ->middleware('vaitro:Giảng viên,Quản trị viên')
                 ->name('xoa');
         });
 

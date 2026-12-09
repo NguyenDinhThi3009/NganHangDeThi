@@ -74,7 +74,7 @@
                         <td>{{ $ch->trangThaiDuyet }}</td>
                         <td>
                             @if (isset($canhBaoTrung[(int) $ch->maCauHoi]))
-                                <span style="color:#b45309; font-weight:bold;" title="Có thể trùng với câu hỏi khác">&#9888; {{ number_format($canhBaoTrung[(int) $ch->maCauHoi] * 100, 0) }}%</span>
+                                <span style="color:var(--vang); font-weight:bold;" title="Có thể trùng với câu hỏi khác">&#9888; {{ number_format($canhBaoTrung[(int) $ch->maCauHoi] * 100, 0) }}%</span>
                             @endif
                         </td>
                         <td>{{ $ch->nguoiTao?->hoTen }}</td>

@@ -56,7 +56,7 @@
                         <td>{{ number_format($b->thoiGianXuLyMs / 1000, 1, ',', '.') }} giây</td>
                         <td>
                             @if ($b->thongBaoLoi)
-                                <details><summary style="cursor:pointer; color:#b91c1c;">{{ $b->trangThai }}</summary><div style="max-width:380px; white-space:pre-wrap; margin-top:4px;">{{ $b->thongBaoLoi }}</div></details>
+                                <details><summary style="cursor:pointer; color:var(--do);">{{ $b->trangThai }}</summary><div style="max-width:380px; white-space:pre-wrap; margin-top:4px;">{{ $b->thongBaoLoi }}</div></details>
                             @else
                                 {{ $b->trangThai }}
                             @endif

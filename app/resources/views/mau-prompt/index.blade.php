@@ -24,7 +24,7 @@
                     <td>{{ \Illuminate\Support\Str::limit($p->noiDungPrompt, 140) }}</td>
                     <td>{{ $p->ngayTao?->format('d/m/Y H:i') }}</td>
                     <td>{{ $p->nhat_ky_goi_l_l_ms_count }}</td>
-                    <td>@if ($p->dangSuDung)<strong style="color:#15803d;">Đang sử dụng</strong>@else —@endif</td>
+                    <td>@if ($p->dangSuDung)<strong style="color:var(--xanh-la);">Đang sử dụng</strong>@else —@endif</td>
                     <td>
                         <div style="display:flex; gap:6px;">
                             <a class="nut nut-nho nut-xam" href="{{ route('mau-prompt.show', $p->maMauPrompt) }}">Xem</a>

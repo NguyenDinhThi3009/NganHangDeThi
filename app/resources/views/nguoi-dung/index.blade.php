@@ -39,7 +39,7 @@
                     <td>{{ $n->vaiTro?->tenVaiTro }}</td>
                     <td>{{ $n->boMon?->tenBoMon ?? '—' }}</td>
                     <td>{{ $n->trinhDoHocVi ?: '—' }}</td>
-                    <td>@if ($n->trangThai === 'Hoạt động') Hoạt động @else <span style="color:#b91c1c;">Khóa</span> @endif</td>
+                    <td>@if ($n->trangThai === 'Hoạt động') Hoạt động @else <span style="color:var(--do);">Khóa</span> @endif</td>
                     <td>
                         <div style="display:flex; gap:6px;">
                             <a class="nut nut-nho nut-xam" href="{{ route('nguoi-dung.edit', $n->maNguoiDung) }}">Sửa</a>

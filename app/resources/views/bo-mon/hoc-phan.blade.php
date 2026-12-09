@@ -17,7 +17,7 @@
                         <td><input type="checkbox" name="hoc_phan[]" value="{{ $h->maHocPhan }}" @checked((int) $h->maBoMon === (int) $boMon->maBoMon)></td>
                         <td>{{ $h->maHocPhan }}</td>
                         <td>{{ $h->tenHocPhan }}</td>
-                        <td>@if ($h->maBoMon && (int) $h->maBoMon !== (int) $boMon->maBoMon)<span style="color:#b45309;">{{ $h->boMon?->tenBoMon }}</span>@elseif ($h->maBoMon) Bộ môn này @else — @endif</td>
+                        <td>@if ($h->maBoMon && (int) $h->maBoMon !== (int) $boMon->maBoMon)<span style="color:var(--vang);">{{ $h->boMon?->tenBoMon }}</span>@elseif ($h->maBoMon) Bộ môn này @else — @endif</td>
                     </tr>
                 @endforeach
             </tbody>

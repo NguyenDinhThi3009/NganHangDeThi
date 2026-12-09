@@ -29,7 +29,7 @@
     @foreach ($toiThieu as $ht => $min)
         @php $ds = $theoHinhThuc->get($ht, collect()); @endphp
         <h3>{{ $ht }}: {{ $ds->count() }} / {{ $min }} đề
-            @if ($ds->count() < $min)<span style="color:#b91c1c; font-weight:normal;">(thiếu {{ $min - $ds->count() }})</span>@endif
+            @if ($ds->count() < $min)<span style="color:var(--do); font-weight:normal;">(thiếu {{ $min - $ds->count() }})</span>@endif
         </h3>
         @if ($ds->isNotEmpty())
             <table>

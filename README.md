@@ -80,17 +80,7 @@ MySQL mặc định được ánh xạ cổng `3307` trên máy host để trán
 cd rag-service
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-Tài liệu API: http://127.0.0.1:8000/docs
-Health check: http://127.0.0.1:8000/health
-
-## 6. Lưu ý quan trọng
-- Không commit `.env`, API key, mật khẩu hoặc dữ liệu đề thi thật lên GitHub.
-- Qdrant chỉ lưu vector và payload tối thiểu phục vụ truy xuất; nội dung và metadata chính thức cần lưu trong MySQL theo thiết kế.
-- Mã hiện tại chỉ cung cấp health endpoint và khung API; chưa triển khai đầy đủ parsing PDF/DOCX/PPTX, chunking, indexing, retrieval, sinh đề và xuất DOCX/PDF.
+pip install -r requirements.txt 
 
 ```bash
 cd D:\NganHangDeThi

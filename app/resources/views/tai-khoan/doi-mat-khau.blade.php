@@ -11,14 +11,14 @@
         <form method="POST" action="{{ route('doi-mat-khau.doi') }}" autocomplete="off">
             @csrf
             <label for="mat_khau_cu">Mật khẩu hiện tại</label>
-            <input type="password" name="mat_khau_cu" id="mat_khau_cu" required style="width:100%; padding:9px; border:1px solid #ccc; border-radius:4px; box-sizing:border-box;">
+            <input type="password" name="mat_khau_cu" id="mat_khau_cu" required style="width:100%; padding:9px; border:1px solid var(--vien-dam); border-radius:4px; box-sizing:border-box;">
 
             <label for="mat_khau_moi">Mật khẩu mới</label>
-            <input type="password" name="mat_khau_moi" id="mat_khau_moi" required minlength="8" style="width:100%; padding:9px; border:1px solid #ccc; border-radius:4px; box-sizing:border-box;">
+            <input type="password" name="mat_khau_moi" id="mat_khau_moi" required minlength="8" style="width:100%; padding:9px; border:1px solid var(--vien-dam); border-radius:4px; box-sizing:border-box;">
             <div class="ghi-chu">Ít nhất 8 ký tự, gồm cả chữ và số.</div>
 
             <label for="mat_khau_moi_confirmation">Nhập lại mật khẩu mới</label>
-            <input type="password" name="mat_khau_moi_confirmation" id="mat_khau_moi_confirmation" required style="width:100%; padding:9px; border:1px solid #ccc; border-radius:4px; box-sizing:border-box;">
+            <input type="password" name="mat_khau_moi_confirmation" id="mat_khau_moi_confirmation" required style="width:100%; padding:9px; border:1px solid var(--vien-dam); border-radius:4px; box-sizing:border-box;">
 
             <div class="hang-nut">
                 <button type="submit">Đổi mật khẩu</button>

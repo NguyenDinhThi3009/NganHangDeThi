@@ -95,8 +95,8 @@
             <table>
                 <thead><tr><th></th><th>Hiện tại</th><th>AI đề xuất</th></tr></thead>
                 <tbody>
-                    <tr><th>Mức Bloom</th><td>{{ \App\Support\MucDoBloom::sangNhan($bloomHienTai) }}</td><td>{{ \App\Support\MucDoBloom::sangNhan($td->bloomDeXuat) }} @if ($khacBloom)<strong style="color:#b45309;">(khác)</strong>@endif</td></tr>
-                    <tr><th>Độ khó</th><td>{{ $cauHoi->doKho }}</td><td>{{ $td->doKhoDeXuat }} @if ($khacKho)<strong style="color:#b45309;">(khác)</strong>@endif</td></tr>
+                    <tr><th>Mức Bloom</th><td>{{ \App\Support\MucDoBloom::sangNhan($bloomHienTai) }}</td><td>{{ \App\Support\MucDoBloom::sangNhan($td->bloomDeXuat) }} @if ($khacBloom)<strong style="color:var(--vang);">(khác)</strong>@endif</td></tr>
+                    <tr><th>Độ khó</th><td>{{ $cauHoi->doKho }}</td><td>{{ $td->doKhoDeXuat }} @if ($khacKho)<strong style="color:var(--vang);">(khác)</strong>@endif</td></tr>
                     <tr><th>Độ phân hóa (0 - 1)</th><td colspan="2">{{ number_format((float) $td->doPhanHoa, 2, ',', '') }}</td></tr>
                     <tr><th>Nhận xét</th><td colspan="2">{{ $td->lyDo }}</td></tr>
                 </tbody>
@@ -129,7 +129,7 @@
                         @php
                             $khac = (int) $kt->maCauHoi === (int) $cauHoi->maCauHoi ? $kt->cauHoiTrung : $kt->cauHoi;
                         @endphp
-                        <tr @if ($kt->trangThaiCanhBao === 'Cảnh báo trùng lặp') style="background:#fef9c3;" @endif>
+                        <tr @if ($kt->trangThaiCanhBao === 'Cảnh báo trùng lặp') style="background:var(--vang-nen);" @endif>
                             <td>
                                 @if ($khac)
                                     <a href="{{ route('cau-hoi.show', $khac->maCauHoi) }}">#{{ $khac->maCauHoi }}</a>
@@ -161,7 +161,7 @@
         <h3>Đoạn tài liệu nguồn</h3>
         @if ($cauHoi->doanTaiLieu)
             <p class="ghi-chu">Tài liệu: {{ $cauHoi->doanTaiLieu->taiLieu?->tenTaiLieu }} (trang {{ $cauHoi->doanTaiLieu->viTriTrang }})</p>
-            <blockquote style="margin:0; padding:10px 14px; background:#f9fafb; border-left:4px solid #93c5fd; font-size:14px; line-height:1.5;">{{ $cauHoi->doanTaiLieu->noiDungDoan }}</blockquote>
+            <blockquote style="margin:0; padding:10px 14px; background:var(--xanh-trang); border-left:4px solid var(--xanh-nhat); font-size:14px; line-height:1.5;">{{ $cauHoi->doanTaiLieu->noiDungDoan }}</blockquote>
         @else
             <p class="ghi-chu">Không có liên kết tới đoạn nguồn.</p>
         @endif

@@ -21,7 +21,7 @@
             @csrf
             <input type="hidden" name="loai" value="{{ $loai }}">
             <label for="noi_dung">Nội dung prompt @if ($goc)<span class="ghi-chu">(sao chép từ v{{ $goc->phienBan }})</span>@endif</label>
-            <textarea name="noi_dung" id="noi_dung" rows="12" required maxlength="6000" style="width:100%; box-sizing:border-box; padding:9px; border:1px solid #ccc; border-radius:4px; font-family:inherit; line-height:1.5;">{{ $noiDung }}</textarea>
+            <textarea name="noi_dung" id="noi_dung" rows="12" required maxlength="6000" style="width:100%; box-sizing:border-box; padding:9px; border:1px solid var(--vien-dam); border-radius:4px; font-family:inherit; line-height:1.5;">{{ $noiDung }}</textarea>
             <label style="font-weight:normal; display:flex; gap:8px; align-items:center; margin-top:10px;"><input type="checkbox" name="dat_ngay" value="1" @checked(old('dat_ngay'))> Đặt làm phiên bản đang sử dụng ngay</label>
             <div class="hang-nut"><button type="submit">Lưu phiên bản</button> <a class="nut nut-xam" href="{{ route('mau-prompt.index', ['loai' => $loai]) }}">Hủy</a></div>
         </form>

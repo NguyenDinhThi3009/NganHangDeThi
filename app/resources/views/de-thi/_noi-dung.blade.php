@@ -11,7 +11,7 @@
         <h3 style="margin:22px 0 6px;">{{ $m['phan'] === 1 ? 'Phần 1 - Câu hỏi bắt buộc' : 'Phần 2 - Câu hỏi thêm' }}</h3>
     @endif
 
-    <div style="border-top:1px solid #e5e7eb; padding:12px 0;">
+    <div style="border-top:1px solid var(--vien); padding:12px 0;">
         <div>
             <strong>Câu {{ $m['thuTu'] }}</strong>
             <span class="ghi-chu">({{ $dinhDang($m['diemSo']) }} điểm)</span>

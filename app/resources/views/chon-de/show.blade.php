@@ -57,7 +57,7 @@
                 <div style="margin:14px 0 6px;"><strong>Mã đề {{ $m['ma']->kyHieuMa }}</strong></div>
                 <div style="display:flex; flex-wrap:wrap; gap:4px;">
                     @foreach ($m['du_lieu']['cau'] as $c)
-                        <span style="border:1px solid #d1d5db; border-radius:4px; padding:2px 8px; min-width:52px; text-align:center;">{{ $c['stt'] }}: <strong>{{ $c['dap_an_dung'] }}</strong></span>
+                        <span style="border:1px solid var(--vien-dam); border-radius:4px; padding:2px 8px; min-width:52px; text-align:center;">{{ $c['stt'] }}: <strong>{{ $c['dap_an_dung'] }}</strong></span>
                     @endforeach
                 </div>
             @endforeach

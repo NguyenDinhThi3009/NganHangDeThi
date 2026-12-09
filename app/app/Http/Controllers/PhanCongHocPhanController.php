@@ -86,21 +86,28 @@ class PhanCongHocPhanController extends Controller
         $cungKy = PhanCongHocPhan::where('maHocPhan', $hocPhan->maHocPhan)->where('maNguoiDung', $nguoi->getKey())
             ->where('hocKy', (int) $d['hoc_ky'])->where('namHoc', $d['nam_hoc']);
 
-        if ((clone $cungKy)->where('vaiTroPhanCong', $d['vai_tro'])->exists()) {
+        $daCo = (clone $cungKy)->where('vaiTroPhanCong', $d['vai_tro'])->first();
+        if ($daCo && $daCo->trangThai === 'Đang hiệu lực') {
             throw ValidationException::withMessages(['ma_nguoi_dung' => 'Đã có phân công này (cùng học phần, vai trò, học kỳ, năm học).']);
         }
         if ((clone $cungKy)->where('vaiTroPhanCong', '!=', $d['vai_tro'])->where('trangThai', 'Đang hiệu lực')->exists()) {
             throw ValidationException::withMessages(['ma_nguoi_dung' => 'Một người không đồng thời biên soạn và phản biện cùng học phần trong cùng học kỳ.']);
         }
 
-        $phanCong = PhanCongHocPhan::create([
-            'maHocPhan' => $hocPhan->maHocPhan,
-            'maNguoiDung' => $nguoi->getKey(),
-            'vaiTroPhanCong' => $d['vai_tro'],
-            'hocKy' => (int) $d['hoc_ky'],
-            'namHoc' => $d['nam_hoc'],
-            'trangThai' => 'Đang hiệu lực',
-        ]);
+        // Phân công đã kết thúc trước đó: kích hoạt lại thay vì tạo dòng trùng
+        if ($daCo) {
+            $daCo->update(['trangThai' => 'Đang hiệu lực']);
+            $phanCong = $daCo;
+        } else {
+            $phanCong = PhanCongHocPhan::create([
+                'maHocPhan' => $hocPhan->maHocPhan,
+                'maNguoiDung' => $nguoi->getKey(),
+                'vaiTroPhanCong' => $d['vai_tro'],
+                'hocKy' => (int) $d['hoc_ky'],
+                'namHoc' => $d['nam_hoc'],
+                'trangThai' => 'Đang hiệu lực',
+            ]);
+        }
         NhatKy::ghi($request->user()->getKey(), 'Phân công học phần', 'Phân công học phần', $phanCong->getKey(),
             "{$nguoi->hoTen} - {$d['vai_tro']} - {$hocPhan->maHocPhan} - học kỳ {$d['hoc_ky']} {$d['nam_hoc']}");
 

@@ -71,11 +71,11 @@
                                 <button type="submit" class="nut-nho">Xử lý lại</button>
                             </form>
                         @endif
-                        @if ($laQuanTri)
+                        @if ($laQuanTri || (auth()->user()->vaiTro->tenVaiTro === 'Giảng viên' && $tl->maNguoiTaiLen === auth()->id()))
                             <form method="POST" action="{{ route('tai-lieu.xoa', $tl->maTaiLieu) }}" style="display:inline" onsubmit="return confirm('Xóa tài liệu này cùng các đoạn đã xử lý?');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="nut-nho">Xóa</button>
+                                <button type="submit" class="nut-nho nut-do">Xóa</button>
                             </form>
                         @endif
                     </td>

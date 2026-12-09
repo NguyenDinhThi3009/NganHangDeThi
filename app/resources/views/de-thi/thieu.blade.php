@@ -10,7 +10,7 @@
         <p>
             Ma trận <strong>#{{ $maTran->maMaTranDeThi }} - {{ $maTran->tenMaTran }}</strong>
             ({{ $maTran->maHocPhan }} - {{ $maTran->hocPhan?->tenHocPhan }}), hình thức thi <strong>{{ $hinhThuc }}</strong>.
-            Còn thiếu <strong style="color:#b91c1c;">{{ $tongThieu }}</strong> câu hỏi <strong>đã duyệt, loại {{ $hinhThuc }}</strong>
+            Còn thiếu <strong style="color:var(--do);">{{ $tongThieu }}</strong> câu hỏi <strong>đã duyệt, loại {{ $hinhThuc }}</strong>
             ở các dòng sau:
         </p>
 
@@ -28,13 +28,13 @@
             </thead>
             <tbody>
                 @foreach ($thieu as $t)
-                    <tr style="background:#fef2f2;">
+                    <tr style="background:var(--do-nen);">
                         <td>{{ $t['clo'] }}</td>
                         <td>{{ $t['bloom'] }}</td>
                         <td>{{ $t['do_kho'] }}</td>
                         <td>{{ $t['can'] }}</td>
                         <td>{{ $t['co'] }}</td>
-                        <td><strong style="color:#b91c1c;">{{ $t['thieu'] }}</strong></td>
+                        <td><strong style="color:var(--do);">{{ $t['thieu'] }}</strong></td>
                         <td class="ghi-chu">
                             @if ($t['nhap'] > 0) Có {{ $t['nhap'] }} câu còn nháp, hãy duyệt. @endif
                             @if ($t['loai_khac'] > 0) Có {{ $t['loai_khac'] }} câu đã duyệt thuộc loại khác. @endif
