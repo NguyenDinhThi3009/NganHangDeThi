@@ -39,7 +39,7 @@
                     <input type="text" id="ten_tieng_anh" name="ten_tieng_anh" value="{{ old('ten_tieng_anh', $ctdt->tenTiengAnh) }}" maxlength="255">
                 </div>
             </div>
-            <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:0 18px;">
+            <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:0 18px;">
                 <div>
                     <label for="trinh_do">Trình độ đào tạo</label>
                     <input type="text" id="trinh_do" name="trinh_do" value="{{ old('trinh_do', $ctdt->trinhDo ?? 'Đại học') }}" maxlength="50" required>
@@ -48,15 +48,33 @@
                     <label for="tong_so_tin_chi">Tổng số tín chỉ</label>
                     <input type="text" id="tong_so_tin_chi" name="tong_so_tin_chi" value="{{ old('tong_so_tin_chi', $ctdt->tongSoTinChi) }}" required>
                 </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 2fr 1fr; gap:0 18px;">
                 <div>
-                    <label for="khoa_quan_ly">Khoa quản lý</label>
-                    <input type="text" id="khoa_quan_ly" name="khoa_quan_ly" value="{{ old('khoa_quan_ly', $ctdt->khoaQuanLy) }}" maxlength="100" required>
+                    <label for="ma_nganh">Ngành (mỗi ngành có chương trình đào tạo riêng)</label>
+                    <select id="ma_nganh" name="ma_nganh" required>
+                        <option value="">-- Chọn ngành --</option>
+                        @foreach ($nganhs as $n)
+                            <option value="{{ $n->maNganh }}" @selected((string) old('ma_nganh', $ctdt->maNganh) === (string) $n->maNganh)>
+                                {{ $n->tenDayDu() }}{{ $n->boMon ? ' - '.$n->boMon->tenBoMon : '' }}{{ $n->boMon?->khoa ? ' - '.$n->boMon->khoa->tenKhoa : '' }}
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
                 <div>
-                    <label for="khoa_hoc">Khóa học áp dụng</label>
-                    <input type="text" id="khoa_hoc" name="khoa_hoc" value="{{ old('khoa_hoc', $ctdt->khoaHoc) }}" maxlength="20" required>
+                    <label for="ma_khoa_hoc">Khóa học áp dụng</label>
+                    <select id="ma_khoa_hoc" name="ma_khoa_hoc" required>
+                        <option value="">-- Chọn khóa học --</option>
+                        @foreach ($khoaHocs as $k)
+                            <option value="{{ $k->maKhoaHoc }}" @selected((string) old('ma_khoa_hoc', $ctdt->maKhoaHoc) === (string) $k->maKhoaHoc)>{{ $k->tenKhoaHoc }}</option>
+                        @endforeach
+                    </select>
                 </div>
             </div>
+            @if ($nganhs->isEmpty() || $khoaHocs->isEmpty())
+                <div class="canh-bao">Cần có ít nhất một ngành và một khóa học. Hãy thêm ở mục <a href="{{ route('nganh.index') }}">Ngành</a> và <a href="{{ route('khoa-hoc.index') }}">Khóa học</a> trước.</div>
+            @endif
 
             <h3>Chuẩn đầu ra chương trình (PLO)</h3>
             <p class="ghi-chu" style="line-height:1.5;">

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\NganHangDeThi\ChuongTrinhDaoTao;
 use App\Models\NganHangDeThi\CloPlo;
 use App\Models\NganHangDeThi\HocPhanPlo;
+use App\Models\NganHangDeThi\KhoaHoc;
+use App\Models\NganHangDeThi\Nganh;
 use App\Models\NganHangDeThi\Plo;
 use App\Support\DanhSachPlo;
 use App\Support\NhatKy;
@@ -22,7 +24,7 @@ class ChuongTrinhDaoTaoController extends Controller
     public function index(): View
     {
         return view('chuong-trinh.index', [
-            'ctdts' => ChuongTrinhDaoTao::withCount(['plos', 'hocPhans'])->orderBy('maChuongTrinhDaoTao')->get(),
+            'ctdts' => ChuongTrinhDaoTao::with(['nganh.boMon.khoa', 'khoaHoc'])->withCount(['plos', 'hocPhans'])->orderBy('maChuongTrinhDaoTao')->get(),
         ]);
     }
 
@@ -32,6 +34,7 @@ class ChuongTrinhDaoTaoController extends Controller
             'ctdt' => new ChuongTrinhDaoTao,
             'plos' => collect(),
             'soDong' => self::SO_DONG_TOI_THIEU,
+            ...$this->danhMuc(),
         ]);
     }
 
@@ -70,6 +73,7 @@ class ChuongTrinhDaoTaoController extends Controller
             'ctdt' => $chuongTrinh,
             'plos' => $plos,
             'soDong' => max(self::SO_DONG_TOI_THIEU, $plos->count() + 4),
+            ...$this->danhMuc(),
         ]);
     }
 
@@ -142,15 +146,17 @@ class ChuongTrinhDaoTaoController extends Controller
             'ten_tieng_anh' => ['nullable', 'string', 'max:255'],
             'trinh_do' => ['required', 'string', 'max:50'],
             'tong_so_tin_chi' => ['required', 'integer', 'min:1', 'max:400'],
-            'khoa_quan_ly' => ['required', 'string', 'max:100'],
-            'khoa_hoc' => ['required', 'string', 'max:20'],
+            'ma_nganh' => ['required', 'integer', 'exists:nganh,maNganh'],
+            'ma_khoa_hoc' => ['required', 'integer', 'exists:khoahoc,maKhoaHoc'],
         ], [
             'ten_chuong_trinh.required' => 'Vui lòng nhập tên chương trình đào tạo.',
             'trinh_do.required' => 'Vui lòng nhập trình độ đào tạo.',
             'tong_so_tin_chi.required' => 'Vui lòng nhập tổng số tín chỉ.',
             'tong_so_tin_chi.integer' => 'Tổng số tín chỉ phải là số nguyên.',
-            'khoa_quan_ly.required' => 'Vui lòng nhập khoa quản lý.',
-            'khoa_hoc.required' => 'Vui lòng nhập khóa học áp dụng.',
+            'ma_nganh.required' => 'Vui lòng chọn ngành của chương trình (thêm ở mục Ngành nếu chưa có).',
+            'ma_nganh.exists' => 'Ngành đã chọn không tồn tại.',
+            'ma_khoa_hoc.required' => 'Vui lòng chọn khóa học áp dụng (thêm ở mục Khóa học nếu chưa có).',
+            'ma_khoa_hoc.exists' => 'Khóa học đã chọn không tồn tại.',
         ]);
     }
 
@@ -161,8 +167,17 @@ class ChuongTrinhDaoTaoController extends Controller
             'tenTiengAnh' => ($d['ten_tieng_anh'] ?? null) !== null && trim($d['ten_tieng_anh']) !== '' ? trim($d['ten_tieng_anh']) : null,
             'trinhDo' => trim($d['trinh_do']),
             'tongSoTinChi' => (int) $d['tong_so_tin_chi'],
-            'khoaQuanLy' => trim($d['khoa_quan_ly']),
-            'khoaHoc' => trim($d['khoa_hoc']),
+            'maNganh' => (int) $d['ma_nganh'],
+            'maKhoaHoc' => (int) $d['ma_khoa_hoc'],
+        ];
+    }
+
+    /** Danh sách ngành và khóa học cho ô chọn trong form. */
+    private function danhMuc(): array
+    {
+        return [
+            'nganhs' => Nganh::with('boMon.khoa')->orderBy('tenNganh')->get(),
+            'khoaHocs' => KhoaHoc::orderBy('tenKhoaHoc')->get(),
         ];
     }
 }

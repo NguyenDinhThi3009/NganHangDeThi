@@ -82,7 +82,7 @@
                 </div>
                 <div class="ghi-chu" style="margin-top:4px;">Tên có kèm mã ngành trong ngoặc (ví dụ "Công nghệ thông tin (7480201)") để hệ thống tự chọn đúng chương trình khi nhập đề cương.</div>
 
-                <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:0 18px;">
+                <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:0 18px;">
                     <div>
                         <label for="trinh_do">Trình độ đào tạo</label>
                         <input type="text" id="trinh_do" name="trinh_do" value="{{ old('trinh_do', $ketQua['trinh_do'] ?? '') }}" maxlength="50" required>
@@ -91,18 +91,41 @@
                         <label for="tong_so_tin_chi">Tổng số tín chỉ</label>
                         <input type="text" id="tong_so_tin_chi" name="tong_so_tin_chi" value="{{ old('tong_so_tin_chi', $ketQua['tong_so_tin_chi'] ?? '') }}" required>
                     </div>
+                </div>
+                <div style="display:grid; grid-template-columns: 2fr 1fr; gap:0 18px; margin-top:8px;">
                     <div>
-                        <label for="khoa_quan_ly">Khoa quản lý</label>
-                        <input type="text" id="khoa_quan_ly" name="khoa_quan_ly" value="{{ old('khoa_quan_ly', $ketQua['khoa_quan_ly'] ?? '') }}" maxlength="100" required>
+                        <label for="ma_nganh">Ngành</label>
+                        <select id="ma_nganh" name="ma_nganh" required>
+                            <option value="">-- Chọn ngành --</option>
+                            @foreach ($nganhs as $n)
+                                <option value="{{ $n->maNganh }}" @selected((string) old('ma_nganh', $nganhMacDinh) === (string) $n->maNganh)>
+                                    {{ $n->tenDayDu() }}{{ $n->boMon?->khoa ? ' - '.$n->boMon->khoa->tenKhoa : '' }}
+                                </option>
+                            @endforeach
+                        </select>
                     </div>
                     <div>
-                        <label for="khoa_hoc">Khóa học áp dụng</label>
-                        <input type="text" id="khoa_hoc" name="khoa_hoc" value="{{ old('khoa_hoc', $khoaHocMacDinh) }}" maxlength="20" placeholder="nhập tay" required>
+                        <label for="ma_khoa_hoc">Khóa học áp dụng</label>
+                        <select id="ma_khoa_hoc" name="ma_khoa_hoc" required>
+                            <option value="">-- Chọn khóa học --</option>
+                            @foreach ($khoaHocs as $k)
+                                <option value="{{ $k->maKhoaHoc }}" @selected((string) old('ma_khoa_hoc', $khoaHocMacDinh) === (string) $k->maKhoaHoc)>{{ $k->tenKhoaHoc }}</option>
+                            @endforeach
+                        </select>
                     </div>
+                </div>
+                <div class="ghi-chu" style="margin-top:4px;">
+                    Bản mô tả ghi: mã ngành <strong>{{ $ketQua['ma_nganh'] ?? '(không có)' }}</strong>, khoa quản lý <strong>{{ $ketQua['khoa_quan_ly'] ?? '(không có)' }}</strong>.
+                    @if (empty($nganhMacDinh))
+                        Chưa có ngành nào khớp mã này, hãy tạo ở mục <a href="{{ route('nganh.create') }}" target="_blank">Ngành</a> rồi tải lại trang.
+                    @endif
+                    @if (! empty($tenKhoaHocGoiY) && empty($khoaHocMacDinh))
+                        Chưa có khóa học "{{ $tenKhoaHocGoiY }}", hãy tạo ở mục <a href="{{ route('khoa-hoc.create') }}" target="_blank">Khóa học</a> rồi tải lại trang.
+                    @endif
                 </div>
                 @if ($khoaHocTuNam)
                     <div class="ghi-chu" style="margin-top:4px;">
-                        Bản mô tả không ghi khóa học. Gợi ý <strong>{{ $khoaHocMacDinh }}</strong> được suy ra từ năm ban hành {{ $ketQua['nam_ban_hanh'] }} ghi trên bìa
+                        Bản mô tả không ghi khóa học. Gợi ý <strong>{{ $tenKhoaHocGoiY }}</strong> được suy ra từ năm ban hành {{ $ketQua['nam_ban_hanh'] }} ghi trên bìa
                         (khóa tuyển sinh {{ $ketQua['nam_ban_hanh'] }}). Hãy sửa nếu quy ước của khoa khác.
                     </div>
                 @endif

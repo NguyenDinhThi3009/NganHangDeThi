@@ -8,6 +8,9 @@ use App\Models\NganHangDeThi\Clo;
 use App\Models\NganHangDeThi\CloPlo;
 use App\Models\NganHangDeThi\HocPhan;
 use App\Models\NganHangDeThi\HocPhanPlo;
+use App\Models\NganHangDeThi\Khoa;
+use App\Models\NganHangDeThi\KhoaHoc;
+use App\Models\NganHangDeThi\Nganh;
 use App\Models\NganHangDeThi\Plo;
 use Illuminate\Database\Seeder;
 
@@ -35,8 +38,14 @@ class DanhMucMauSeeder extends Seeder
 
     public function run(): void
     {
-        // --- Bộ môn ---
-        $boMon = BoMon::updateOrCreate(['tenBoMon' => 'Công nghệ thông tin']);
+        // --- Khoa -> Bộ môn -> Ngành; Khóa học áp dụng ---
+        $khoa = Khoa::updateOrCreate(['tenKhoa' => 'Khoa Công nghệ số']);
+        $boMon = BoMon::updateOrCreate(['tenBoMon' => 'Công nghệ thông tin'], ['maKhoa' => $khoa->maKhoa]);
+        $nganh = Nganh::updateOrCreate(
+            ['maSoNganh' => '7480201'],
+            ['tenNganh' => 'Công nghệ thông tin', 'maBoMon' => $boMon->maBoMon]
+        );
+        $khoaHoc = KhoaHoc::updateOrCreate(['tenKhoaHoc' => 'K25']); // Bản mô tả ghi ban hành 2025
 
         // --- Chương trình đào tạo (Bản mô tả CTĐT, mục 1.1) ---
         $ctdt = ChuongTrinhDaoTao::updateOrCreate(
@@ -45,8 +54,8 @@ class DanhMucMauSeeder extends Seeder
                 'tenTiengAnh' => 'Information Technology',
                 'trinhDo' => 'Đại học',
                 'tongSoTinChi' => 159,
-                'khoaQuanLy' => 'Khoa Công nghệ số',
-                'khoaHoc' => 'Chưa cập nhật',          // TODO: Bản mô tả chỉ ghi "ban hành 2025", chưa nêu khóa học áp dụng
+                'maNganh' => $nganh->maNganh,
+                'maKhoaHoc' => $khoaHoc->maKhoaHoc,
             ]
         );
 

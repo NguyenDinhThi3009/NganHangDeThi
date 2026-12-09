@@ -18,7 +18,9 @@
                 <th>Tên tiếng Anh</th>
                 <th>Trình độ</th>
                 <th>Tổng tín chỉ</th>
-                <th>Khoa quản lý</th>
+                <th>Ngành</th>
+                <th>Bộ môn</th>
+                <th>Khoa</th>
                 <th>Khóa học</th>
                 <th>Số PLO</th>
                 <th>Số học phần</th>
@@ -32,8 +34,10 @@
                     <td>{{ $ct->tenTiengAnh }}</td>
                     <td>{{ $ct->trinhDo }}</td>
                     <td>{{ $ct->tongSoTinChi }}</td>
-                    <td>{{ $ct->khoaQuanLy }}</td>
-                    <td>{{ $ct->khoaHoc }}</td>
+                    <td>{{ $ct->nganh?->tenDayDu() }}</td>
+                    <td>{{ $ct->nganh?->boMon?->tenBoMon }}</td>
+                    <td>{{ $ct->nganh?->boMon?->khoa?->tenKhoa }}</td>
+                    <td>{{ $ct->khoaHoc?->tenKhoaHoc }}</td>
                     <td>{{ $ct->plos_count }}</td>
                     <td>{{ $ct->hoc_phans_count }}</td>
                     <td style="white-space:nowrap;">
@@ -49,7 +53,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="9" class="ghi-chu">Chưa có chương trình đào tạo nào.</td></tr>
+                <tr><td colspan="11" class="ghi-chu">Chưa có chương trình đào tạo nào.</td></tr>
             @endforelse
         </tbody>
     </table>

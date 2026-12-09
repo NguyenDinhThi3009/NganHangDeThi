@@ -13,6 +13,13 @@
             @if ($boMon->exists) @method('PUT') @endif
             <label for="ten">Tên bộ môn</label>
             <input type="text" name="ten" id="ten" value="{{ old('ten', $boMon->tenBoMon) }}" required maxlength="255">
+            <label for="ma_khoa">Khoa</label>
+            <select name="ma_khoa" id="ma_khoa" required>
+                <option value="">-- Chọn khoa --</option>
+                @foreach ($khoas as $k)
+                    <option value="{{ $k->maKhoa }}" @selected((string) old('ma_khoa', $boMon->maKhoa) === (string) $k->maKhoa)>{{ $k->tenKhoa }}</option>
+                @endforeach
+            </select>
             <div class="hang-nut">
                 <button type="submit">Lưu</button>
                 <a class="nut nut-xam" href="{{ route('bo-mon.index') }}">Hủy</a>

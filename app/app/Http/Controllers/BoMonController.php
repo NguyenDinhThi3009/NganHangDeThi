@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\NganHangDeThi\BoMon;
 use App\Models\NganHangDeThi\HocPhan;
+use App\Models\NganHangDeThi\Khoa;
 use App\Models\NganHangDeThi\PhanCongHocPhan;
 use App\Support\NhatKy;
 use Illuminate\Http\RedirectResponse;
@@ -17,20 +18,20 @@ class BoMonController extends Controller
     public function index(): View
     {
         return view('bo-mon.index', [
-            'boMons' => BoMon::withCount(['nguoiDungs', 'hocPhans'])->orderBy('tenBoMon')->get(),
+            'boMons' => BoMon::with('khoa')->withCount(['nguoiDungs', 'hocPhans', 'nganhs'])->orderBy('tenBoMon')->get(),
             'chuaGan' => HocPhan::whereNull('maBoMon')->count(),
         ]);
     }
 
     public function create(): View
     {
-        return view('bo-mon.form', ['boMon' => new BoMon]);
+        return view('bo-mon.form', ['boMon' => new BoMon, 'khoas' => Khoa::orderBy('tenKhoa')->get()]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $d = $this->kiemTra($request, null);
-        $boMon = BoMon::create(['tenBoMon' => $d['ten']]);
+        $boMon = BoMon::create(['tenBoMon' => $d['ten'], 'maKhoa' => (int) $d['ma_khoa']]);
         NhatKy::ghi($request->user()->getKey(), 'Thêm bộ môn', 'Bộ môn', $boMon->getKey(), $boMon->tenBoMon);
 
         return redirect()->route('bo-mon.hoc-phan', $boMon->getKey())->with('thanh_cong', 'Đã thêm bộ môn. Hãy chọn các học phần thuộc bộ môn này.');
@@ -38,14 +39,14 @@ class BoMonController extends Controller
 
     public function edit(BoMon $boMon): View
     {
-        return view('bo-mon.form', ['boMon' => $boMon]);
+        return view('bo-mon.form', ['boMon' => $boMon, 'khoas' => Khoa::orderBy('tenKhoa')->get()]);
     }
 
     public function update(Request $request, BoMon $boMon): RedirectResponse
     {
         $d = $this->kiemTra($request, $boMon);
         $cu = $boMon->tenBoMon;
-        $boMon->update(['tenBoMon' => $d['ten']]);
+        $boMon->update(['tenBoMon' => $d['ten'], 'maKhoa' => (int) $d['ma_khoa']]);
         NhatKy::ghi($request->user()->getKey(), 'Sửa bộ môn', 'Bộ môn', $boMon->getKey(), "{$cu} → {$boMon->tenBoMon}");
 
         return redirect()->route('bo-mon.index')->with('thanh_cong', 'Đã cập nhật bộ môn.');
@@ -55,8 +56,9 @@ class BoMonController extends Controller
     {
         $soNguoi = $boMon->nguoiDungs()->count();
         $soHocPhan = $boMon->hocPhans()->count();
-        if ($soNguoi > 0 || $soHocPhan > 0) {
-            return back()->with('loi', "Không thể xóa: bộ môn còn {$soNguoi} người dùng và {$soHocPhan} học phần. Hãy chuyển họ sang bộ môn khác trước.");
+        $soNganh = $boMon->nganhs()->count();
+        if ($soNguoi > 0 || $soHocPhan > 0 || $soNganh > 0) {
+            return back()->with('loi', "Không thể xóa: bộ môn còn {$soNguoi} người dùng, {$soHocPhan} học phần và {$soNganh} ngành. Hãy chuyển sang bộ môn khác trước.");
         }
         $ten = $boMon->tenBoMon;
         $boMon->delete();
@@ -112,7 +114,10 @@ class BoMonController extends Controller
 
         return $request->validate([
             'ten' => ['required', 'string', 'max:255', Rule::unique('bomon', 'tenBoMon')->ignore($hienTai?->getKey(), 'maBoMon')],
+            'ma_khoa' => ['required', 'integer', 'exists:khoa,maKhoa'],
         ], [
+            'ma_khoa.required' => 'Vui lòng chọn khoa của bộ môn.',
+            'ma_khoa.exists' => 'Khoa đã chọn không tồn tại.',
             'ten.required' => 'Vui lòng nhập tên bộ môn.',
             'ten.unique' => 'Đã có bộ môn trùng tên.',
         ]);

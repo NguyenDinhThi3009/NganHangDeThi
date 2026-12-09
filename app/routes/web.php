@@ -21,6 +21,9 @@ use App\Http\Controllers\PheDuyetDeThiController;
 use App\Http\Controllers\MaTranDeThiController;
 use App\Http\Controllers\NhapBanMoTaController;
 use App\Http\Controllers\BoMonController;
+use App\Http\Controllers\KhoaController;
+use App\Http\Controllers\KhoaHocController;
+use App\Http\Controllers\NganhController;
 use App\Http\Controllers\MauPromptController;
 use App\Http\Controllers\NguoiDungController;
 use App\Http\Controllers\NhatKyHeThongController;
@@ -230,6 +233,36 @@ Route::middleware('auth')->group(function () {
         });
 
     // Quản lý bộ môn và gán học phần cho bộ môn: chỉ Quản trị viên (UC-20)
+    // Danh mục khoa: chỉ Quản trị viên
+    Route::middleware('vaitro:Quản trị viên')->prefix('khoa')->name('khoa.')->group(function () {
+        Route::get('/', [KhoaController::class, 'index'])->name('index');
+        Route::get('/tao', [KhoaController::class, 'create'])->name('create');
+        Route::post('/', [KhoaController::class, 'store'])->name('store');
+        Route::get('/{khoa}/sua', [KhoaController::class, 'edit'])->name('edit');
+        Route::put('/{khoa}', [KhoaController::class, 'update'])->name('update');
+        Route::delete('/{khoa}', [KhoaController::class, 'destroy'])->name('destroy');
+    });
+
+    // Danh mục khoa-hoc: chỉ Quản trị viên
+    Route::middleware('vaitro:Quản trị viên')->prefix('khoa-hoc')->name('khoa-hoc.')->group(function () {
+        Route::get('/', [KhoaHocController::class, 'index'])->name('index');
+        Route::get('/tao', [KhoaHocController::class, 'create'])->name('create');
+        Route::post('/', [KhoaHocController::class, 'store'])->name('store');
+        Route::get('/{khoaHoc}/sua', [KhoaHocController::class, 'edit'])->name('edit');
+        Route::put('/{khoaHoc}', [KhoaHocController::class, 'update'])->name('update');
+        Route::delete('/{khoaHoc}', [KhoaHocController::class, 'destroy'])->name('destroy');
+    });
+
+    // Danh mục nganh: chỉ Quản trị viên
+    Route::middleware('vaitro:Quản trị viên')->prefix('nganh')->name('nganh.')->group(function () {
+        Route::get('/', [NganhController::class, 'index'])->name('index');
+        Route::get('/tao', [NganhController::class, 'create'])->name('create');
+        Route::post('/', [NganhController::class, 'store'])->name('store');
+        Route::get('/{nganh}/sua', [NganhController::class, 'edit'])->name('edit');
+        Route::put('/{nganh}', [NganhController::class, 'update'])->name('update');
+        Route::delete('/{nganh}', [NganhController::class, 'destroy'])->name('destroy');
+    });
+
     Route::middleware('vaitro:Quản trị viên')->prefix('bo-mon')->name('bo-mon.')->group(function () {
         Route::get('/', [BoMonController::class, 'index'])->name('index');
         Route::get('/tao', [BoMonController::class, 'create'])->name('create');

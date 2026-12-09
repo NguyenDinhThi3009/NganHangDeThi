@@ -3,6 +3,7 @@
 namespace App\Models\NganHangDeThi;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ChuongTrinhDaoTao extends Model
@@ -22,9 +23,19 @@ class ChuongTrinhDaoTao extends Model
         'tenTiengAnh',
         'trinhDo',
         'tongSoTinChi',
-        'khoaQuanLy',
-        'khoaHoc',
+        'maNganh',
+        'maKhoaHoc',
     ];
+
+    public function nganh(): BelongsTo
+    {
+        return $this->belongsTo(Nganh::class, 'maNganh', 'maNganh');
+    }
+
+    public function khoaHoc(): BelongsTo
+    {
+        return $this->belongsTo(KhoaHoc::class, 'maKhoaHoc', 'maKhoaHoc');
+    }
 
     public function plos(): HasMany
     {

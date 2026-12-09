@@ -11,11 +11,13 @@
         <div class="canh-bao">Có {{ $chuaGan }} học phần chưa thuộc bộ môn nào. Hãy chọn "Gán học phần" ở bộ môn tương ứng để Trưởng bộ môn phân công được.</div>
     @endif
     <table>
-        <thead><tr><th>Tên bộ môn</th><th>Số học phần</th><th>Số người dùng</th><th></th></tr></thead>
+        <thead><tr><th>Tên bộ môn</th><th>Khoa</th><th>Số ngành</th><th>Số học phần</th><th>Số người dùng</th><th></th></tr></thead>
         <tbody>
             @forelse ($boMons as $b)
                 <tr>
                     <td>{{ $b->tenBoMon }}</td>
+                    <td>{{ $b->khoa?->tenKhoa }}</td>
+                    <td>{{ $b->nganhs_count }}</td>
                     <td>{{ $b->hoc_phans_count }}</td>
                     <td>{{ $b->nguoi_dungs_count }}</td>
                     <td>
@@ -30,7 +32,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="4" class="ghi-chu">Chưa có bộ môn nào.</td></tr>
+                <tr><td colspan="6" class="ghi-chu">Chưa có bộ môn nào.</td></tr>
             @endforelse
         </tbody>
     </table>

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Jobs\DocBanMoTaJob;
 use App\Models\NganHangDeThi\ChuongTrinhDaoTao;
+use App\Models\NganHangDeThi\KhoaHoc;
+use App\Models\NganHangDeThi\Nganh;
 use App\Models\NganHangDeThi\Plo;
 use App\Support\DanhSachPlo;
 use App\Support\NhatKy;
@@ -61,28 +63,36 @@ class NhapBanMoTaController extends Controller
     {
         $duLieu = $this->layDuLieuTam($request, $token);
 
-        $ctdts = ChuongTrinhDaoTao::orderBy('maChuongTrinhDaoTao')->get();
+        $ctdts = ChuongTrinhDaoTao::with('nganh')->orderBy('maChuongTrinhDaoTao')->get();
+        $nganhs = Nganh::with('boMon.khoa')->orderBy('tenNganh')->get();
+        $khoaHocs = KhoaHoc::orderBy('tenKhoaHoc')->get();
         $ketQua = $duLieu['ket_qua'] ?? [];
 
-        // Chương trình có sẵn trùng mã ngành thì mặc định là cập nhật chương trình đó
-        $ctdtMacDinh = ! empty($ketQua['ma_nganh'])
-            ? $ctdts->first(fn ($c) => str_contains($c->tenChuongTrinhDaoTao, $ketQua['ma_nganh']))
+        // Ngành trùng mã ngành ghi trong Bản mô tả thì chọn sẵn; chương trình có sẵn của ngành đó là đích cập nhật mặc định
+        $nganhMacDinh = ! empty($ketQua['ma_nganh'])
+            ? $nganhs->first(fn ($n) => (string) $n->maSoNganh === (string) $ketQua['ma_nganh'])
+            : null;
+        $ctdtMacDinh = $nganhMacDinh
+            ? $ctdts->first(fn ($c) => (int) $c->maNganh === (int) $nganhMacDinh->maNganh)
             : null;
 
         $tenMacDinh = $ctdtMacDinh?->tenChuongTrinhDaoTao
             ?? trim(($ketQua['ten_chuong_trinh'] ?? '').(! empty($ketQua['ma_nganh']) ? ' ('.$ketQua['ma_nganh'].')' : ''));
 
-        // Khóa học: ưu tiên giá trị ghi trong Bản mô tả, rồi giá trị đã nhập ở chương trình có sẵn,
+        // Khóa học: ưu tiên giá trị ghi trong Bản mô tả, rồi khóa của chương trình có sẵn,
         // cuối cùng gợi ý từ năm ban hành ghi trên bìa (2025 -> K25)
-        $khoaHocMacDinh = $ketQua['khoa_hoc'] ?? null;
-        if (! $khoaHocMacDinh && $ctdtMacDinh && $ctdtMacDinh->khoaHoc !== 'Chưa cập nhật') {
-            $khoaHocMacDinh = $ctdtMacDinh->khoaHoc;
-        }
+        $tenKhoaHoc = $ketQua['khoa_hoc'] ?? null;
         $khoaHocTuNam = false;
-        if (! $khoaHocMacDinh && ! empty($ketQua['nam_ban_hanh'])) {
-            $khoaHocMacDinh = 'K'.substr((string) $ketQua['nam_ban_hanh'], -2);
+        if (! $tenKhoaHoc && $ctdtMacDinh?->maKhoaHoc) {
+            $tenKhoaHoc = $ctdtMacDinh->khoaHoc?->tenKhoaHoc;
+        }
+        if (! $tenKhoaHoc && ! empty($ketQua['nam_ban_hanh'])) {
+            $tenKhoaHoc = 'K'.substr((string) $ketQua['nam_ban_hanh'], -2);
             $khoaHocTuNam = true;
         }
+        $khoaHocMacDinh = $tenKhoaHoc
+            ? $khoaHocs->first(fn ($k) => mb_strtolower($k->tenKhoaHoc) === mb_strtolower(trim($tenKhoaHoc)))
+            : null;
 
         return view('chuong-trinh.ban-mo-ta', [
             'token' => $token,
@@ -91,7 +101,11 @@ class NhapBanMoTaController extends Controller
             'ctdts' => $ctdts,
             'ctdtMacDinh' => $ctdtMacDinh?->maChuongTrinhDaoTao,
             'tenMacDinh' => $tenMacDinh,
-            'khoaHocMacDinh' => $khoaHocMacDinh,
+            'nganhs' => $nganhs,
+            'khoaHocs' => $khoaHocs,
+            'nganhMacDinh' => $nganhMacDinh?->maNganh,
+            'khoaHocMacDinh' => $khoaHocMacDinh?->maKhoaHoc,
+            'tenKhoaHocGoiY' => $tenKhoaHoc,
             'khoaHocTuNam' => $khoaHocTuNam,
             'soDong' => max(self::SO_DONG_TOI_THIEU, count($ketQua['plo'] ?? []) + 3),
         ]);
@@ -109,15 +123,17 @@ class NhapBanMoTaController extends Controller
             'ten_tieng_anh' => ['nullable', 'string', 'max:255'],
             'trinh_do' => ['required', 'string', 'max:50'],
             'tong_so_tin_chi' => ['required', 'integer', 'min:1', 'max:400'],
-            'khoa_quan_ly' => ['required', 'string', 'max:100'],
-            'khoa_hoc' => ['required', 'string', 'max:20'],
+            'ma_nganh' => ['required', 'integer', 'exists:nganh,maNganh'],
+            'ma_khoa_hoc' => ['required', 'integer', 'exists:khoahoc,maKhoaHoc'],
         ], [
             'ten_chuong_trinh.required' => 'Vui lòng nhập tên chương trình đào tạo.',
             'trinh_do.required' => 'Vui lòng nhập trình độ đào tạo.',
             'tong_so_tin_chi.required' => 'Vui lòng nhập tổng số tín chỉ.',
             'tong_so_tin_chi.integer' => 'Tổng số tín chỉ phải là số nguyên.',
-            'khoa_quan_ly.required' => 'Vui lòng nhập khoa quản lý.',
-            'khoa_hoc.required' => 'Vui lòng nhập khóa học áp dụng (Bản mô tả không ghi nên cần nhập tay).',
+            'ma_nganh.required' => 'Vui lòng chọn ngành (thêm ở mục Ngành nếu chưa có).',
+            'ma_nganh.exists' => 'Ngành đã chọn không tồn tại.',
+            'ma_khoa_hoc.required' => 'Vui lòng chọn khóa học áp dụng (thêm ở mục Khóa học nếu chưa có).',
+            'ma_khoa_hoc.exists' => 'Khóa học đã chọn không tồn tại.',
         ]);
 
         $cacPlo = DanhSachPlo::doc($request);
@@ -130,8 +146,8 @@ class NhapBanMoTaController extends Controller
             'tenTiengAnh' => trim((string) ($d['ten_tieng_anh'] ?? '')) !== '' ? trim($d['ten_tieng_anh']) : null,
             'trinhDo' => trim($d['trinh_do']),
             'tongSoTinChi' => (int) $d['tong_so_tin_chi'],
-            'khoaQuanLy' => trim($d['khoa_quan_ly']),
-            'khoaHoc' => trim($d['khoa_hoc']),
+            'maNganh' => (int) $d['ma_nganh'],
+            'maKhoaHoc' => (int) $d['ma_khoa_hoc'],
         ];
 
         $ctdt = DB::transaction(function () use ($d, $cot, $cacPlo) {

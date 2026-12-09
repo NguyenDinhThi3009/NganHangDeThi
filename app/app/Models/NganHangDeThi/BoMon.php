@@ -3,6 +3,7 @@
 namespace App\Models\NganHangDeThi;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BoMon extends Model
@@ -19,7 +20,18 @@ class BoMon extends Model
 
     protected $fillable = [
         'tenBoMon',
+        'maKhoa',
     ];
+
+    public function khoa(): BelongsTo
+    {
+        return $this->belongsTo(Khoa::class, 'maKhoa', 'maKhoa');
+    }
+
+    public function nganhs(): HasMany
+    {
+        return $this->hasMany(Nganh::class, 'maBoMon', 'maBoMon');
+    }
 
     public function nguoiDungs(): HasMany
     {
