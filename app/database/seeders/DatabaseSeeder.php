@@ -12,7 +12,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(VaiTroSeeder::class);
         $this->call(DanhMucMauSeeder::class);
-
+        $this->call(NguoiDungMauSeeder::class);
         // Tài khoản quản trị mẫu để đăng nhập lần đầu. ĐỔI MẬT KHẨU khi triển khai thật.
         NguoiDung::updateOrCreate(
             ['email' => 'admin@example.com'],
