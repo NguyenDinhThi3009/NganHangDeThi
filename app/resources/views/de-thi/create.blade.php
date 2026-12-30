@@ -66,6 +66,15 @@
                     <div class="ghi-chu">Câu bắt buộc là các câu có mức Bloom thấp nhất trong ma trận, các câu còn lại là câu hỏi thêm. Chỉ chọn được câu loại Vấn đáp trong ngân hàng.</div>
                 </div>
 
+                <div id="khung-hon-hop" style="display:none;">
+                    <label for="diem_trac_nghiem">Điểm Phần II - Trắc nghiệm (phần còn lại dành cho Phần I - Tự luận)</label>
+                    <input type="text" name="diem_trac_nghiem" id="diem_trac_nghiem" value="{{ old('diem_trac_nghiem', 4) }}" inputmode="decimal" style="width:140px;">
+                    <div class="ghi-chu">
+                        Đề hỗn hợp cần ma trận có dòng khai báo lấy câu Tự luận và dòng khai báo lấy câu Trắc nghiệm (cột "Loại câu hỏi" khi sửa ma trận).
+                        Phần I - Tự luận cần ít nhất 2 câu, Phần II - Trắc nghiệm cần ít nhất 10 câu.
+                    </div>
+                </div>
+
                 <div class="hang-nut" style="margin-top:20px;">
                     <button type="submit">Tạo bộ đề thi</button>
                 </div>
@@ -76,12 +85,15 @@
                     var hinhThuc = document.getElementById('hinh_thuc');
                     var goiY = {
                         'Trắc nghiệm': 'Đề trắc nghiệm: 30 đến 60 câu, thời gian 30 đến 60 phút.',
-                        'Tự luận': 'Đề tự luận: ít nhất 2 câu, thời gian 30 đến 75 phút, mỗi ý đáp án tối đa 0,5 điểm.'
+                        'Tự luận': 'Đề tự luận: ít nhất 2 câu, thời gian 30 đến 75 phút, mỗi ý đáp án tối đa 0,5 điểm.',
+                        'Tự luận + Trắc nghiệm': 'Đề hỗn hợp: ít nhất 2 câu Tự luận và 10 câu Trắc nghiệm, thời gian 30 đến 90 phút.'
                     };
                     function capNhat() {
                         var vanDap = hinhThuc.value === 'Vấn đáp';
+                        var honHop = hinhThuc.value === 'Tự luận + Trắc nghiệm';
                         document.getElementById('khung-lam-bai').style.display = vanDap ? 'none' : '';
                         document.getElementById('khung-van-dap').style.display = vanDap ? '' : 'none';
+                        document.getElementById('khung-hon-hop').style.display = honHop ? '' : 'none';
                         document.getElementById('goi-y-lam-bai').textContent = goiY[hinhThuc.value] || '';
                     }
                     hinhThuc.addEventListener('change', capNhat);

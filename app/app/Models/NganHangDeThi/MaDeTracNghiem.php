@@ -21,6 +21,7 @@ class MaDeTracNghiem extends Model
     protected $fillable = [
         'maSuDung',
         'kyHieuMa',
+        'loai',
     ];
 
     public function suDung(): BelongsTo

@@ -6,9 +6,15 @@
 @foreach ($muc as $m)
     @php $c = $m['cauHoi']; @endphp
 
-    @if ($hinhThuc === 'Vấn đáp' && $nhomHienTai !== $m['phan'])
+    @if (in_array($hinhThuc, ['Vấn đáp', 'Tự luận + Trắc nghiệm'], true) && $nhomHienTai !== $m['phan'])
         @php $nhomHienTai = $m['phan']; @endphp
-        <h3 style="margin:22px 0 6px;">{{ $m['phan'] === 1 ? 'Phần 1 - Câu hỏi bắt buộc' : 'Phần 2 - Câu hỏi thêm' }}</h3>
+        <h3 style="margin:22px 0 6px;">
+            @if ($hinhThuc === 'Vấn đáp')
+                {{ $m['phan'] === 1 ? 'Phần 1 - Câu hỏi bắt buộc' : 'Phần 2 - Câu hỏi thêm' }}
+            @else
+                {{ $m['phan'] === 1 ? 'Phần I - Tự luận' : 'Phần II - Trắc nghiệm' }}
+            @endif
+        </h3>
     @endif
 
     <div style="border-top:1px solid var(--vien); padding:12px 0;">

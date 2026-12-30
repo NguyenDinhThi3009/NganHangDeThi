@@ -23,7 +23,13 @@ use Illuminate\Support\Collection;
  */
 class TaoDeThiService
 {
-    public const HINH_THUC = ['Tự luận', 'Trắc nghiệm', 'Vấn đáp'];
+    public const HINH_THUC = ['Tự luận', 'Trắc nghiệm', 'Vấn đáp', 'Tự luận + Trắc nghiệm'];
+
+    /**
+     * Quy tắc riêng của đề hỗn hợp "Tự luận + Trắc nghiệm". Quy định 512 chưa nêu các con số này nên đang tạm áp dụng,
+     * cần Phòng Khảo thí xác nhận; muốn đổi chỉ sửa tại đây (lam_bai tính bằng phút, mức tối đa bằng đề tự luận).
+     */
+    public const HON_HOP = ['tu_luan_toi_thieu' => 2, 'trac_nghiem_toi_thieu' => 10, 'lam_bai' => [30, 75]];
 
     private const DO_KHO = ['Dễ', 'Trung bình', 'Khó'];
 
@@ -41,7 +47,12 @@ class TaoDeThiService
     public function lapDe(MaTranDeThi $maTran, string $hinhThuc, array $thongSo): array
     {
         $maTran->loadMissing(['hocPhan', 'chiTietMaTrans.clo']);
-        $cacDong = $this->sapXepDong($maTran->chiTietMaTrans);
+        // Đề đơn chỉ dùng các dòng ma trận chưa chỉ định loại câu hoặc chỉ định đúng loại của hình thức đề
+        $cacDong = $this->dongChoHinhThuc($maTran->chiTietMaTrans, $hinhThuc);
+        if ($cacDong->isEmpty()) {
+            return ['thieu' => [], 'muc' => [], 'canh_bao' => [],
+                'loi' => ['Ma trận không có dòng nào dùng cho hình thức '.$hinhThuc.' (các dòng đang chỉ định loại câu khác).']];
+        }
 
         $chon = $this->chonCau($maTran, $cacDong, $hinhThuc);
         if ($chon['thieu']) {
@@ -68,13 +79,17 @@ class TaoDeThiService
      */
     private function chonCau(MaTranDeThi $maTran, Collection $cacDong, string $hinhThuc): array
     {
+        $honHop = $hinhThuc === 'Tự luận + Trắc nghiệm';
         $cloIds = $cacDong->pluck('maClo')->unique()->all();
 
-        // BR-16: chỉ câu "Đã duyệt" cùng học phần với ma trận
-        $tho = CauHoi::where('maHocPhan', $maTran->maHocPhan)
+        // BR-16: chỉ câu "Đã duyệt" cùng học phần với ma trận. Đề hỗn hợp lấy cả câu Tự luận và
+        // Trắc nghiệm (mỗi dòng ma trận tự quyết định lấy loại nào qua ChiTietMaTran::loaiCauHoi);
+        // các hình thức còn lại vẫn chỉ lấy đúng 1 loại như trước.
+        $query = CauHoi::where('maHocPhan', $maTran->maHocPhan)
             ->where('trangThaiDuyet', 'Đã duyệt')
-            ->where('loaiCauHoi', $hinhThuc)
-            ->whereIn('maClo', $cloIds)
+            ->whereIn('maClo', $cloIds);
+        $honHop ? $query->whereIn('loaiCauHoi', ['Tự luận', 'Trắc nghiệm']) : $query->where('loaiCauHoi', $hinhThuc);
+        $tho = $query
             ->with([
                 'dapAnTracNghiems' => fn ($q) => $q->orderBy('thuTu'),
                 'dapAnTuLuanYs' => fn ($q) => $q->orderBy('thuTu'),
@@ -82,8 +97,8 @@ class TaoDeThiService
             ->get();
 
         $hopLe = $tho->filter(fn (CauHoi $c) => QuyenCauHoi::loiToanVen($c) === []);
-        $nhomHopLe = $hopLe->groupBy(fn (CauHoi $c) => $this->khoa($c->maClo, $c->mucDoBloom, $c->doKho));
-        $nhomTho = $tho->groupBy(fn (CauHoi $c) => $this->khoa($c->maClo, $c->mucDoBloom, $c->doKho));
+        $nhomHopLe = $hopLe->groupBy(fn (CauHoi $c) => $this->khoa($c->maClo, $c->mucDoBloom, $c->doKho, $honHop ? $c->loaiCauHoi : null));
+        $nhomTho = $tho->groupBy(fn (CauHoi $c) => $this->khoa($c->maClo, $c->mucDoBloom, $c->doKho, $honHop ? $c->loaiCauHoi : null));
 
         $ids = $hopLe->pluck('maCauHoi')->map(fn ($v) => (int) $v)->all();
         $suDung = $ids
@@ -96,8 +111,17 @@ class TaoDeThiService
         $thieu = [];
 
         foreach ($cacDong as $dong) {
-            $khoa = $this->khoa($dong->maClo, $dong->mucDoBloom, $dong->doKho);
+            $loaiDong = $honHop ? $dong->loaiCauHoi : null;
             $can = (int) $dong->soLuongCau;
+
+            if ($honHop && $loaiDong === null) {
+                // Đề hỗn hợp nhưng dòng ma trận chưa khai báo lấy câu Tự luận hay Trắc nghiệm.
+                $thieu[] = $this->moTaThieu($maTran, $dong, $hinhThuc, $can, 0, 0, 'Dòng này chưa chọn loại câu hỏi (Tự luận/Trắc nghiệm) nên không thể chọn câu cho đề hình thức hỗn hợp. Hãy sửa ma trận để chọn loại câu hỏi cho dòng này.');
+
+                continue;
+            }
+
+            $khoa = $this->khoa($dong->maClo, $dong->mucDoBloom, $dong->doKho, $loaiDong);
 
             $thuTu = $this->xaoTheoMucDungIt($nhomHopLe->get($khoa, collect()), $suDung);
             $dongChon = [];
@@ -125,7 +149,7 @@ class TaoDeThiService
             }
 
             if (count($dongChon) < $can) {
-                $thieu[] = $this->moTaThieu($maTran, $dong, $hinhThuc, $can, count($dongChon), $nhomTho->get($khoa, collect())->count() - $nhomHopLe->get($khoa, collect())->count());
+                $thieu[] = $this->moTaThieu($maTran, $dong, $loaiDong ?? $hinhThuc, $can, count($dongChon), $nhomTho->get($khoa, collect())->count() - $nhomHopLe->get($khoa, collect())->count());
             }
             array_push($cau, ...$dongChon);
         }
@@ -143,8 +167,13 @@ class TaoDeThiService
         return ['cau' => $cau, 'thieu' => $thieu, 'canh_bao' => $canhBao];
     }
 
-    /** @return array<string, mixed> */
-    private function moTaThieu(MaTranDeThi $maTran, ChiTietMaTran $dong, string $hinhThuc, int $can, int $co, int $khongHopLe): array
+    /**
+     * $hinhThuc ở đây là loại câu hỏi thực sự mà dòng này cần (của đề thường: hình thức của cả
+     * đề; của dòng ma trận thuộc đề hỗn hợp: loại câu hỏi riêng của dòng đó).
+     *
+     * @return array<string, mixed>
+     */
+    private function moTaThieu(MaTranDeThi $maTran, ChiTietMaTran $dong, string $hinhThuc, int $can, int $co, int $khongHopLe, ?string $ghiChu = null): array
     {
         $coKhac = CauHoi::where('maHocPhan', $maTran->maHocPhan)
             ->where('maClo', $dong->maClo)->where('mucDoBloom', $dong->mucDoBloom)->where('doKho', $dong->doKho)
@@ -165,6 +194,7 @@ class TaoDeThiService
             'loai_khac' => $coKhac,
             'nhap' => $nhap,
             'khong_hop_le' => max(0, $khongHopLe),
+            'ghi_chu' => $ghiChu,
         ];
     }
 
@@ -201,6 +231,51 @@ class TaoDeThiService
             $diem = DiemDeThi::chiaDeuTracNghiem($n);
             foreach ($cau as $i => $c) {
                 $muc[] = ['cauHoi' => $c, 'thuTu' => $i + 1, 'phan' => null, 'diemSo' => $diem[$i]];
+            }
+
+            return $muc;
+        }
+
+        if ($hinhThuc === 'Tự luận + Trắc nghiệm') {
+            // Phần I (phan = 1): câu Tự luận, chia theo trọng số ý đáp án. Phần II (phan = 2): câu
+            // Trắc nghiệm, chia đều. Tổng vẫn đúng 10 điểm; $thongSo['diem_trac_nghiem'] là điểm
+            // dành cho Phần II (mặc định 4 điểm nếu không nhập).
+            $diemTracNghiem = round((float) ($thongSo['diem_trac_nghiem'] ?? 4), 2);
+            $diemTracNghiem = max(0.25, min(DiemDeThi::TONG_DIEM - 0.25, $diemTracNghiem));
+            $diemTuLuan = round(DiemDeThi::TONG_DIEM - $diemTracNghiem, 2);
+
+            $cauTuLuan = array_values(array_filter($cau, fn (CauHoi $c) => $c->loaiCauHoi !== 'Trắc nghiệm'));
+            $cauTracNghiem = array_values(array_filter($cau, fn (CauHoi $c) => $c->loaiCauHoi === 'Trắc nghiệm'));
+
+            if ($cauTuLuan === [] || $cauTracNghiem === []) {
+                $loi[] = 'Đề hỗn hợp Tự luận + Trắc nghiệm cần có cả câu Tự luận và câu Trắc nghiệm theo ma trận; hãy kiểm tra lại cột "Loại câu hỏi" của các dòng ma trận.';
+
+                return [];
+            }
+
+            $trongSo = array_map(function (CauHoi $c) {
+                $goc = $this->diemGocCacY($c);
+
+                return ['w' => array_sum($goc), 'tran' => DiemDeThi::tranDiemCau($goc)];
+            }, $cauTuLuan);
+
+            $diemTL = DiemDeThi::chiaTheoTrongSo($trongSo, $diemTuLuan);
+            if ($diemTL === null) {
+                $loi[] = 'Không chia được '.rtrim(rtrim(number_format($diemTuLuan, 2, ',', ''), '0'), ',')
+                    .' điểm cho Phần I - Tự luận mà vẫn giữ mỗi ý tối đa 0,5 điểm: các câu được chọn không đủ số ý đáp án. '
+                    .'Hãy tăng số câu Tự luận trong ma trận, bổ sung ý đáp án cho câu hỏi, hoặc giảm điểm Phần II - Trắc nghiệm.';
+
+                return [];
+            }
+
+            $diemTN = DiemDeThi::chiaDeuTracNghiem(count($cauTracNghiem), $diemTracNghiem);
+
+            $stt = 0;
+            foreach ($cauTuLuan as $i => $c) {
+                $muc[] = ['cauHoi' => $c, 'thuTu' => ++$stt, 'phan' => 1, 'diemSo' => $diemTL[$i]];
+            }
+            foreach ($cauTracNghiem as $i => $c) {
+                $muc[] = ['cauHoi' => $c, 'thuTu' => ++$stt, 'phan' => 2, 'diemSo' => $diemTN[$i]];
             }
 
             return $muc;
@@ -315,8 +390,35 @@ class TaoDeThiService
             }
         }
 
-        // BR-02 và BR-03: mỗi ý tối đa 0,5 điểm, tổng điểm các ý bằng điểm của câu, câu nào cũng có đáp án
+        if ($hinhThuc === 'Tự luận + Trắc nghiệm') {
+            $soTuLuan = count(array_filter($muc, fn ($m) => $m['cauHoi']->loaiCauHoi !== 'Trắc nghiệm'));
+            $soTracNghiem = count(array_filter($muc, fn ($m) => $m['cauHoi']->loaiCauHoi === 'Trắc nghiệm'));
+            $quyTac = self::HON_HOP;
+            if ($soTuLuan < $quyTac['tu_luan_toi_thieu']) {
+                $loi[] = "Phần I - Tự luận của đề hỗn hợp phải có ít nhất {$quyTac['tu_luan_toi_thieu']} câu hỏi, ma trận hiện cho {$soTuLuan} câu.";
+            }
+            if ($soTracNghiem < $quyTac['trac_nghiem_toi_thieu']) {
+                $loi[] = "Phần II - Trắc nghiệm của đề hỗn hợp phải có ít nhất {$quyTac['trac_nghiem_toi_thieu']} câu hỏi, ma trận hiện cho {$soTracNghiem} câu.";
+            }
+            [$thap, $cao] = $quyTac['lam_bai'];
+            if ($lamBai === null || $lamBai < $thap || $lamBai > $cao) {
+                $loi[] = "Thời gian làm bài của đề hỗn hợp Tự luận + Trắc nghiệm phải từ {$thap} đến {$cao} phút.";
+            }
+            foreach ($muc as $m) {
+                if ($m['cauHoi']->loaiCauHoi === 'Trắc nghiệm') {
+                    foreach (QuyenCauHoi::loiToanVen($m['cauHoi']) as $l) {
+                        $loi[] = "Câu #{$m['cauHoi']->maCauHoi}: {$l}.";
+                    }
+                }
+            }
+        }
+
+        // BR-02 và BR-03: mỗi ý tối đa 0,5 điểm, tổng điểm các ý bằng điểm của câu, câu nào cũng có đáp án.
+        // Câu Trắc nghiệm (kể cả trong Phần II của đề hỗn hợp) không chấm theo "ý" nên bỏ qua ở đây.
         foreach ($muc as $m) {
+            if ($m['cauHoi']->loaiCauHoi === 'Trắc nghiệm') {
+                continue;
+            }
             $goc = $this->diemGocCacY($m['cauHoi']);
             if ($goc === []) {
                 $loi[] = "Câu #{$m['cauHoi']->maCauHoi} chưa có đáp án chi tiết theo ý.";
@@ -372,7 +474,10 @@ class TaoDeThiService
         $muc = [];
         foreach ($banNhap as $d) {
             $c = $cauHois->get($d['ma']);
-            if (! $c || $c->maHocPhan !== $maHocPhan || $c->trangThaiDuyet !== 'Đã duyệt' || $c->loaiCauHoi !== $hinhThuc) {
+            $hopLe = $c && ($hinhThuc === 'Tự luận + Trắc nghiệm'
+                ? in_array($c->loaiCauHoi, ['Tự luận', 'Trắc nghiệm'], true)
+                : $c->loaiCauHoi === $hinhThuc);
+            if (! $c || $c->maHocPhan !== $maHocPhan || $c->trangThaiDuyet !== 'Đã duyệt' || ! $hopLe) {
                 return null;
             }
             $muc[] = ['cauHoi' => $c, 'thuTu' => $d['thu_tu'], 'phan' => $d['phan'], 'diemSo' => (float) $d['diem']];
@@ -416,6 +521,17 @@ class TaoDeThiService
     }
 
     /** Dòng ma trận theo CLO, rồi mức Bloom, rồi độ khó. */
+    /**
+     * Các dòng ma trận dùng cho một hình thức thi, đã sắp thứ tự: đề hỗn hợp dùng mọi dòng (mỗi dòng tự chỉ định loại câu),
+     * đề đơn bỏ các dòng chỉ định loại câu khác hình thức của đề.
+     */
+    private function dongChoHinhThuc(Collection $dong, string $hinhThuc): Collection
+    {
+        return $this->sapXepDong($dong)
+            ->filter(fn (ChiTietMaTran $d) => $hinhThuc === 'Tự luận + Trắc nghiệm' || $d->loaiCauHoi === null || $d->loaiCauHoi === $hinhThuc)
+            ->values();
+    }
+
     private function sapXepDong(Collection $dong): Collection
     {
         $thuTuBloom = array_values(MucDoBloom::BANG);
@@ -428,9 +544,13 @@ class TaoDeThiService
         ))->values();
     }
 
-    private function khoa(int|string $clo, string $bloom, string $doKho): string
+    /**
+     * $loai chỉ dùng khi cần phân biệt thêm theo loại câu hỏi (đề hỗn hợp Tự luận + Trắc nghiệm,
+     * khi một ma trận có cả dòng lấy câu tự luận và dòng lấy câu trắc nghiệm); null giữ khóa như cũ.
+     */
+    private function khoa(int|string $clo, string $bloom, string $doKho, ?string $loai = null): string
     {
-        return (int) $clo.'|'.$bloom.'|'.$doKho;
+        return (int) $clo.'|'.$bloom.'|'.$doKho.($loai !== null ? '|'.$loai : '');
     }
 
     /** Xáo ngẫu nhiên trong từng nhóm cùng số lần đã dùng; câu ít được dùng đứng trước. */
@@ -495,20 +615,23 @@ class TaoDeThiService
     {
         $deThi->loadMissing('maTranDeThi.chiTietMaTrans.clo');
 
+        // Đề hỗn hợp: cùng CLO, Bloom, độ khó nhưng khác loại câu là hai dòng đối chiếu riêng
+        $honHop = $deThi->hinhThucThi === 'Tự luận + Trắc nghiệm';
         $co = [];
         foreach ($muc as $m) {
-            $k = $this->khoa($m['cauHoi']->maClo, $m['cauHoi']->mucDoBloom, $m['cauHoi']->doKho);
+            $k = $this->khoa($m['cauHoi']->maClo, $m['cauHoi']->mucDoBloom, $m['cauHoi']->doKho, $honHop ? $m['cauHoi']->loaiCauHoi : null);
             $co[$k] = ($co[$k] ?? 0) + 1;
         }
 
         $hang = [];
-        foreach ($this->sapXepDong($deThi->maTranDeThi->chiTietMaTrans) as $dong) {
-            $k = $this->khoa($dong->maClo, $dong->mucDoBloom, $dong->doKho);
+        foreach ($this->dongChoHinhThuc($deThi->maTranDeThi->chiTietMaTrans, $deThi->hinhThucThi) as $dong) {
+            $k = $this->khoa($dong->maClo, $dong->mucDoBloom, $dong->doKho, $honHop ? $dong->loaiCauHoi : null);
             $soCo = $co[$k] ?? 0;
             $hang[] = [
                 'clo' => (string) $dong->clo?->kyHieu,
                 'bloom' => MucDoBloom::sangNhan($dong->mucDoBloom),
                 'do_kho' => $dong->doKho,
+                'loai' => (string) $dong->loaiCauHoi,
                 'can' => (int) $dong->soLuongCau,
                 'co' => $soCo,
                 'khop' => $soCo === (int) $dong->soLuongCau,

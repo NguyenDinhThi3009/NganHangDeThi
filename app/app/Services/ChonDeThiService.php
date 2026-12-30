@@ -18,6 +18,9 @@ class ChonDeThiService
     /** Số lần thử xáo trộn để các mã đề không trùng thứ tự câu hoặc thứ tự đáp án. */
     private const SO_LAN_THU = 50;
 
+    /** Hình thức có phần trắc nghiệm nên cần mã đề (đề hỗn hợp chỉ xáo phần trắc nghiệm). */
+    public const CO_MA_DE = ['Trắc nghiệm', 'Tự luận + Trắc nghiệm'];
+
     /**
      * @return array{su_dung: SuDungDeThi, de_thi: DeThi, canh_bao: list<string>}
      *
@@ -51,8 +54,8 @@ class ChonDeThiService
                 throw new RuntimeException('Đề vừa được người khác chọn cho học kỳ này. Hãy chọn lại.');
             }
 
-            if ($hinhThuc === 'Trắc nghiệm') {
-                $this->taoMaDe($suDung, $deThi, $soMaDe);
+            if (in_array($hinhThuc, self::CO_MA_DE, true)) {
+                $this->taoMaDe($suDung, $deThi, $soMaDe, 'Chính thức');
             }
 
             $canhBao = [];
@@ -67,15 +70,80 @@ class ChonDeThiService
     }
 
     /**
+     * Chọn ngẫu nhiên một đề dự phòng (khác đề chính thức, cùng hình thức thi, chưa dùng
+     * trong học kỳ/năm học này kể cả làm đề dự phòng ở ca khác) cho một ca thi đã chọn đề.
+     *
+     * @return array{de_thi: DeThi}
+     *
+     * @throws RuntimeException khi ca thi đã có đề dự phòng, hoặc không còn đề phù hợp
+     */
+    public function chonDuPhong(SuDungDeThi $suDung, int $soMaDe): array
+    {
+        return DB::transaction(function () use ($suDung, $soMaDe) {
+            if ($suDung->maDeDuPhong) {
+                throw new RuntimeException('Ca thi này đã có đề dự phòng. Hãy hủy đề dự phòng hiện tại nếu muốn chọn lại.');
+            }
+
+            $deThi = $suDung->deThi;
+            $maHocPhan = $deThi->maTranDeThi?->maHocPhan;
+
+            $conLai = DeThi::where('trangThai', 'Đã duyệt')->where('hinhThucThi', $deThi->hinhThucThi)
+                ->where('maDeThi', '!=', $deThi->getKey())
+                ->whereHas('maTranDeThi', fn ($q) => $q->where('maHocPhan', $maHocPhan))
+                ->whereDoesntHave('suDungDeThis', fn ($q) => $q->where('hocKy', $suDung->hocKy)->where('namHoc', $suDung->namHoc))
+                ->whereDoesntHave('suDungDeThisDuPhong', fn ($q) => $q->where('hocKy', $suDung->hocKy)->where('namHoc', $suDung->namHoc))
+                ->get();
+
+            if ($conLai->isEmpty()) {
+                throw new RuntimeException('Không còn đề thi '.mb_strtolower($deThi->hinhThucThi)." đã duyệt nào khác để chọn làm đề dự phòng trong học kỳ {$suDung->hocKy} năm học {$suDung->namHoc}.");
+            }
+
+            /** @var DeThi $duPhong */
+            $duPhong = $conLai->random();
+
+            try {
+                $suDung->update(['maDeDuPhong' => $duPhong->getKey()]);
+            } catch (QueryException $e) {
+                throw new RuntimeException('Không gán được đề dự phòng, hãy thử lại.');
+            }
+
+            if (in_array($deThi->hinhThucThi, self::CO_MA_DE, true)) {
+                $this->taoMaDe($suDung, $duPhong, $soMaDe, 'Dự phòng');
+            }
+
+            return ['de_thi' => $duPhong];
+        });
+    }
+
+    /** Hủy đề dự phòng đã chọn (ca thi vẫn giữ nguyên đề chính thức). */
+    public function huyDuPhong(SuDungDeThi $suDung): void
+    {
+        DB::transaction(function () use ($suDung) {
+            foreach ($suDung->maDeTracNghiemsDuPhong as $ma) {
+                $ma->maDeCauHois()->delete();
+                $ma->delete();
+            }
+            $suDung->update(['maDeDuPhong' => null]);
+        });
+    }
+
+    /**
      * Tạo các mã đề: xáo thứ tự câu và thứ tự phương án, lưu thứ tự để suy ra đáp án đúng từng mã (UC-18 bước 4).
      * Các câu có phương án dạng "cả A và B", "tất cả đáp án trên" giữ nguyên thứ tự phương án để không sai nghĩa.
      */
-    public function taoMaDe(SuDungDeThi $suDung, DeThi $deThi, int $soMaDe): void
+    public function taoMaDe(SuDungDeThi $suDung, DeThi $deThi, int $soMaDe, string $loai = 'Chính thức'): void
     {
-        $cacCau = DeThiCauHoi::where('maDeThi', $deThi->getKey())->orderBy('thuTuCau')
+        $tatCa = DeThiCauHoi::where('maDeThi', $deThi->getKey())->orderBy('thuTuCau')
             ->with('cauHoi.dapAnTracNghiems')->get();
-        if ($cacCau->isEmpty()) {
+        if ($tatCa->isEmpty()) {
             throw new RuntimeException('Đề thi không có câu hỏi.');
+        }
+
+        // Đề hỗn hợp: câu tự luận (Phần I) giữ nguyên ở đầu mọi mã đề, chỉ xáo các câu trắc nghiệm (Phần II)
+        $cauTuLuan = $tatCa->filter(fn ($c) => $c->cauHoi->loaiCauHoi !== 'Trắc nghiệm')->values();
+        $cacCau = $tatCa->filter(fn ($c) => $c->cauHoi->loaiCauHoi === 'Trắc nghiệm')->values();
+        if ($cacCau->isEmpty()) {
+            throw new RuntimeException('Đề thi không có câu trắc nghiệm để tạo mã đề.');
         }
 
         $daDung = [];
@@ -107,12 +175,20 @@ class ChonDeThiService
             }
             $daDung[] = ['cau' => md5(json_encode($thuTuCau)), 'tat_ca' => $dauVan];
 
-            $ma = MaDeTracNghiem::create(['maSuDung' => $suDung->getKey(), 'kyHieuMa' => (string) (101 + $i)]);
+            $ma = MaDeTracNghiem::create(['maSuDung' => $suDung->getKey(), 'kyHieuMa' => (string) (101 + $i), 'loai' => $loai]);
+            foreach ($cauTuLuan as $viTri => $c) {
+                MaDeCauHoi::create([
+                    'maMaDe' => $ma->getKey(),
+                    'maDeThiCauHoi' => $c->maDeThiCauHoi,
+                    'thuTuCauMoi' => $viTri + 1,
+                    'thuTuDapAn' => [],
+                ]);
+            }
             foreach ($thuTuCau as $viTri => $maDeThiCauHoi) {
                 MaDeCauHoi::create([
                     'maMaDe' => $ma->getKey(),
                     'maDeThiCauHoi' => $maDeThiCauHoi,
-                    'thuTuCauMoi' => $viTri + 1,
+                    'thuTuCauMoi' => $cauTuLuan->count() + $viTri + 1,
                     'thuTuDapAn' => $thuTuDapAn[$maDeThiCauHoi],
                 ]);
             }

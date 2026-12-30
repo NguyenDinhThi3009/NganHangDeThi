@@ -20,6 +20,7 @@ class SuDungDeThi extends Model
 
     protected $fillable = [
         'maDeThi',
+        'maDeDuPhong',
         'hocKy',
         'namHoc',
         'ngaySuDung',
@@ -37,8 +38,20 @@ class SuDungDeThi extends Model
         return $this->belongsTo(DeThi::class, 'maDeThi', 'maDeThi');
     }
 
+    /** Đề dự phòng của ca thi (nếu đã chọn) — dùng khi đề chính thức gặp sự cố. */
+    public function deDuPhong(): BelongsTo
+    {
+        return $this->belongsTo(DeThi::class, 'maDeDuPhong', 'maDeThi');
+    }
+
     public function maDeTracNghiems(): HasMany
     {
-        return $this->hasMany(MaDeTracNghiem::class, 'maSuDung', 'maSuDung');
+        return $this->hasMany(MaDeTracNghiem::class, 'maSuDung', 'maSuDung')->where('loai', 'Chính thức');
+    }
+
+    /** Mã đề trắc nghiệm của đề dự phòng (nếu đề dự phòng là hình thức Trắc nghiệm). */
+    public function maDeTracNghiemsDuPhong(): HasMany
+    {
+        return $this->hasMany(MaDeTracNghiem::class, 'maSuDung', 'maSuDung')->where('loai', 'Dự phòng');
     }
 }

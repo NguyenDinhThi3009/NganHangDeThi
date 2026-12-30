@@ -172,6 +172,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/{suDung}', [ChonDeThiController::class, 'show'])->name('show');
             Route::get('/{suDung}/xuat', [XuatDeThiController::class, 'xuatSuDung'])->name('xuat');
             Route::get('/{suDung}/bien-ban', [BienBanChonDeController::class, 'show'])->name('bien-ban');
+            Route::post('/{suDung}/du-phong', [ChonDeThiController::class, 'chonDuPhong'])->name('du-phong');
+            Route::post('/{suDung}/du-phong/huy', [ChonDeThiController::class, 'huyDuPhong'])->name('du-phong.huy');
             Route::post('/{suDung}/huy', [ChonDeThiController::class, 'huy'])->name('huy');
         });
     });

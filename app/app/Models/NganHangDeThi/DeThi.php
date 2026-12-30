@@ -73,4 +73,10 @@ class DeThi extends Model
     {
         return $this->hasMany(SuDungDeThi::class, 'maDeThi', 'maDeThi');
     }
+
+    /** Các ca thi đã dùng đề này làm đề dự phòng. */
+    public function suDungDeThisDuPhong(): HasMany
+    {
+        return $this->hasMany(SuDungDeThi::class, 'maDeDuPhong', 'maDeThi');
+    }
 }

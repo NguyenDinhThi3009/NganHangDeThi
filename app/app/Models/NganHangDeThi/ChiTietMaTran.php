@@ -23,6 +23,7 @@ class ChiTietMaTran extends Model
         'mucDoBloom',
         'soLuongCau',
         'doKho',
+        'loaiCauHoi',
     ];
 
     public function maTranDeThi(): BelongsTo

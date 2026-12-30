@@ -13,7 +13,10 @@ class BienBanChonDeController extends Controller
 {
     public function show(Request $request, SuDungDeThi $suDung): Response
     {
-        $suDung->load(['deThi.maTranDeThi.hocPhan', 'deThi.nguoiTao', 'deThi.nguoiDuyet', 'maDeTracNghiems']);
+        $suDung->load([
+            'deThi.maTranDeThi.hocPhan', 'deThi.nguoiTao', 'deThi.nguoiDuyet', 'maDeTracNghiems',
+            'deDuPhong', 'maDeTracNghiemsDuPhong',
+        ]);
         $deThi = $suDung->deThi;
 
         // Người thực hiện và thời điểm chọn lấy từ nhật ký thao tác lúc chọn đề
@@ -27,10 +30,15 @@ class BienBanChonDeController extends Controller
             'hocPhan' => $deThi->maTranDeThi?->hocPhan,
             'cacMa' => $suDung->maDeTracNghiems->sortBy('kyHieuMa')->pluck('kyHieuMa')->all(),
             'soCau' => $deThi->deThiCauHois()->count(),
+            'deDuPhong' => $suDung->deDuPhong,
+            'cacMaDuPhong' => $suDung->maDeTracNghiemsDuPhong->sortBy('kyHieuMa')->pluck('kyHieuMa')->all(),
             'nguoiChon' => $nhatKy?->nguoiDung?->hoTen,
             'thoiGianChon' => $nhatKy?->thoiGian,
             'ngayLap' => now(),
             'soBienBan' => 'BB-'.str_pad((string) $suDung->maSuDung, 5, '0', STR_PAD_LEFT),
+            'banDeThi' => (array) config('dethi.ban_de_thi'),
+            'daiHoc' => (string) config('dethi.dai_hoc'),
+            'tenTruong' => (string) config('dethi.ten_truong'),
             'inTrucTiep' => true,
         ];
 

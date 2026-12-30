@@ -47,7 +47,7 @@
             <input type="date" name="ngay_thi" id="ngay_thi" value="{{ old('ngay_thi') }}" style="width:200px;" required>
 
             <div id="khung-ma-de">
-                <label for="so_ma_de">Số mã đề (chỉ áp dụng cho đề trắc nghiệm)</label>
+                <label for="so_ma_de">Số mã đề (áp dụng cho đề có phần trắc nghiệm)</label>
                 <select name="so_ma_de" id="so_ma_de" style="width:200px;">
                     <option value="3" @selected(old('so_ma_de') === '3')>3 mã đề</option>
                     <option value="4" @selected(old('so_ma_de', '4') === '4')>4 mã đề</option>
@@ -63,7 +63,7 @@
         <script>
             (function () {
                 var ht = document.getElementById('hinh_thuc');
-                function cn() { document.getElementById('khung-ma-de').style.display = ht.value === 'Trắc nghiệm' ? '' : 'none'; }
+                function cn() { document.getElementById('khung-ma-de').style.display = (ht.value === 'Trắc nghiệm' || ht.value === 'Tự luận + Trắc nghiệm') ? '' : 'none'; }
                 ht.addEventListener('change', cn); cn();
             })();
         </script>

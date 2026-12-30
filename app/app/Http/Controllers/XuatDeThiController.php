@@ -59,20 +59,31 @@ class XuatDeThiController extends Controller
     public function xuatSuDung(Request $request, \App\Models\NganHangDeThi\SuDungDeThi $suDung): Response|BinaryFileResponse|RedirectResponse
     {
         [$dinhDang, $mau] = $this->thongSo($request);
-        $suDung->load(['deThi', 'maDeTracNghiems']);
-        $deThi = $suDung->deThi;
+        $suDung->load(['deThi', 'maDeTracNghiems', 'deDuPhong', 'maDeTracNghiemsDuPhong']);
 
-        if ($deThi->hinhThucThi === 'Trắc nghiệm' && $suDung->maDeTracNghiems->isNotEmpty()) {
-            $chon = (string) $request->query('ma', 'tat-ca');
-            $cacMa = $suDung->maDeTracNghiems->sortBy('kyHieuMa')->when($chon !== 'tat-ca', fn ($c) => $c->where('maMaDe', (int) $chon));
-            abort_if($cacMa->isEmpty(), 404);
-            $cacDe = $cacMa->map(fn ($ma) => $this->xuat->duLieuMaDe($deThi, $ma))->values()->all();
+        $laDuPhong = $request->query('loai') === 'du-phong';
+        if ($laDuPhong) {
+            abort_unless($suDung->deDuPhong, 404, 'Ca thi này chưa có đề dự phòng.');
+            $deThi = $suDung->deDuPhong;
+            $cacMaDeThi = $suDung->maDeTracNghiemsDuPhong;
         } else {
-            $cacDe = [$this->xuat->duLieu($deThi)];
+            $deThi = $suDung->deThi;
+            $cacMaDeThi = $suDung->maDeTracNghiems;
         }
 
-        return $this->taoFile($request, $cacDe, $dinhDang, $mau, 'ca-thi-'.$suDung->getKey().'-'.(Str::slug($deThi->tenDeThi) ?: 'de-thi'),
-            'Sử dụng đề thi', $suDung->getKey(), "đề #{$deThi->getKey()}");
+        if (in_array($deThi->hinhThucThi, \App\Services\ChonDeThiService::CO_MA_DE, true) && $cacMaDeThi->isNotEmpty()) {
+            $chon = (string) $request->query('ma', 'tat-ca');
+            $cacMa = $cacMaDeThi->sortBy('kyHieuMa')->when($chon !== 'tat-ca', fn ($c) => $c->where('maMaDe', (int) $chon));
+            abort_if($cacMa->isEmpty(), 404);
+            $cacDe = $cacMa->map(fn ($ma) => $this->xuat->duLieuMaDe($deThi, $ma, $suDung))->values()->all();
+        } else {
+            $cacDe = [$this->xuat->duLieu($deThi, $suDung)];
+        }
+
+        $tenFile = 'ca-thi-'.$suDung->getKey().($laDuPhong ? '-du-phong' : '').'-'.(Str::slug($deThi->tenDeThi) ?: 'de-thi');
+
+        return $this->taoFile($request, $cacDe, $dinhDang, $mau, $tenFile,
+            'Sử dụng đề thi', $suDung->getKey(), ($laDuPhong ? 'đề dự phòng #' : 'đề #').$deThi->getKey());
     }
 
     /** @return array{0: string, 1: string} */

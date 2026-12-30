@@ -277,7 +277,7 @@ class DeThiController extends Controller
         return redirect()->route('de-thi.index')->with('thanh_cong', 'Đã xóa đề thi.');
     }
 
-    /** @return array{ma_tran: int, hinh_thuc: string, ten: string, lam_bai: ?int, chuan_bi: ?int, tra_loi: ?int, so_bat_buoc: int, diem_bat_buoc: float} */
+    /** @return array{ma_tran: int, hinh_thuc: string, ten: string, lam_bai: ?int, chuan_bi: ?int, tra_loi: ?int, so_bat_buoc: int, diem_bat_buoc: float, diem_trac_nghiem: float} */
     private function kiemTraThongTin(Request $request): array
     {
         $d = $request->validate([
@@ -289,6 +289,7 @@ class DeThiController extends Controller
             'tra_loi' => ['nullable', 'integer', 'min:1', 'max:300'],
             'so_bat_buoc' => ['nullable', 'integer', 'min:1', 'max:2'],
             'diem_bat_buoc' => ['nullable', 'numeric', 'min:1', 'max:9'],
+            'diem_trac_nghiem' => ['nullable', 'numeric', 'min:1', 'max:9'],
         ], [
             'ma_tran.required' => 'Vui lòng chọn ma trận đề.',
             'ma_tran.exists' => 'Ma trận không tồn tại.',
@@ -301,9 +302,12 @@ class DeThiController extends Controller
             'so_bat_buoc.max' => 'Đề vấn đáp có 1 đến 2 câu hỏi bắt buộc.',
             'diem_bat_buoc.min' => 'Điểm phần bắt buộc phải từ 1 đến 9.',
             'diem_bat_buoc.max' => 'Điểm phần bắt buộc phải từ 1 đến 9.',
+            'diem_trac_nghiem.min' => 'Điểm Phần II - Trắc nghiệm phải từ 1 đến 9.',
+            'diem_trac_nghiem.max' => 'Điểm Phần II - Trắc nghiệm phải từ 1 đến 9.',
         ]);
 
         $laVanDap = $d['hinh_thuc'] === 'Vấn đáp';
+        $laHonHop = $d['hinh_thuc'] === 'Tự luận + Trắc nghiệm';
         $thieu = [];
         if ($laVanDap) {
             if (empty($d['chuan_bi'])) {
@@ -328,6 +332,7 @@ class DeThiController extends Controller
             'tra_loi' => $laVanDap ? (int) $d['tra_loi'] : null,
             'so_bat_buoc' => $laVanDap ? (int) ($d['so_bat_buoc'] ?? 2) : 0,
             'diem_bat_buoc' => $laVanDap ? (float) ($d['diem_bat_buoc'] ?? 7) : 0.0,
+            'diem_trac_nghiem' => $laHonHop ? (float) ($d['diem_trac_nghiem'] ?? 4) : 0.0,
         ];
     }
 
@@ -353,6 +358,7 @@ class DeThiController extends Controller
         $thongSo = $this->thongSoThoiGian($thongTin) + [
             'so_bat_buoc' => $thongTin['so_bat_buoc'],
             'diem_bat_buoc' => $thongTin['diem_bat_buoc'],
+            'diem_trac_nghiem' => $thongTin['diem_trac_nghiem'],
         ];
 
         $ketQua = $this->dich->lapDe($maTran, $thongTin['hinh_thuc'], $thongSo);
@@ -440,7 +446,7 @@ class DeThiController extends Controller
         $hinhThuc = in_array($request->query('hinh_thuc'), TaoDeThiService::HINH_THUC, true) ? $request->query('hinh_thuc') : 'Trắc nghiệm';
 
         $ketQua = $this->dich->lapDe($maTran, $hinhThuc, [
-            'lam_bai' => 45, 'chuan_bi' => 10, 'tra_loi' => 5, 'so_bat_buoc' => 2, 'diem_bat_buoc' => 7,
+            'lam_bai' => 45, 'chuan_bi' => 10, 'tra_loi' => 5, 'so_bat_buoc' => 2, 'diem_bat_buoc' => 7, 'diem_trac_nghiem' => 4,
         ]);
 
         if (! $ketQua['thieu']) {

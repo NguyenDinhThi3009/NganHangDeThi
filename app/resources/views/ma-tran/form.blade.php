@@ -63,11 +63,13 @@
                     <h3>Các dòng của ma trận</h3>
                     <p class="ghi-chu">
                         Mỗi dòng: chọn CLO, mức Bloom, độ khó và số câu. Dòng không chọn CLO và không nhập số câu sẽ bị bỏ qua.
-                        Không được có hai dòng cùng CLO, mức Bloom và độ khó (hãy gộp số câu vào một dòng).
+                        Không được có hai dòng cùng CLO, mức Bloom, độ khó và loại câu hỏi (hãy gộp số câu vào một dòng).
+                        Cột "Loại câu hỏi" chỉ cần chọn khi ma trận dùng để tạo đề hình thức <strong>Tự luận + Trắc nghiệm</strong>:
+                        chọn loại nào thì dòng đó chỉ lấy câu hỏi loại đó; để "Theo hình thức đề" như trước nếu không tạo đề hỗn hợp.
                     </p>
                     <table>
                         <thead>
-                            <tr><th style="width:36px;">#</th><th>CLO</th><th style="width:150px;">Mức Bloom</th><th style="width:150px;">Độ khó</th><th style="width:90px;">Số câu</th></tr>
+                            <tr><th style="width:36px;">#</th><th>CLO</th><th style="width:150px;">Mức Bloom</th><th style="width:150px;">Độ khó</th><th style="width:90px;">Số câu</th><th style="width:170px;">Loại câu hỏi</th></tr>
                         </thead>
                         <tbody>
                             @for ($i = 0; $i < $soDong; $i++)
@@ -99,6 +101,13 @@
                                         </select>
                                     </td>
                                     <td><input type="text" name="dong[{{ $i }}][so_cau]" value="{{ old('dong.'.$i.'.so_cau', $h['so_cau'] ?? '') }}"></td>
+                                    <td>
+                                        <select name="dong[{{ $i }}][loai_cau_hoi]">
+                                            <option value="" @selected(old('dong.'.$i.'.loai_cau_hoi', $h['loai_cau_hoi'] ?? '') === '')>-- Theo hình thức đề --</option>
+                                            <option value="Tự luận" @selected(old('dong.'.$i.'.loai_cau_hoi', $h['loai_cau_hoi'] ?? '') === 'Tự luận')>Tự luận</option>
+                                            <option value="Trắc nghiệm" @selected(old('dong.'.$i.'.loai_cau_hoi', $h['loai_cau_hoi'] ?? '') === 'Trắc nghiệm')>Trắc nghiệm</option>
+                                        </select>
+                                    </td>
                                 </tr>
                             @endfor
                         </tbody>

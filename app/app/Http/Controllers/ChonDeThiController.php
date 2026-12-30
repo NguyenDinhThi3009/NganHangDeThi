@@ -85,12 +85,22 @@ class ChonDeThiController extends Controller
 
     public function show(SuDungDeThi $suDung): View
     {
-        $suDung->load(['deThi.maTranDeThi.hocPhan', 'deThi.nguoiTao', 'deThi.nguoiDuyet', 'maDeTracNghiems']);
+        $suDung->load([
+            'deThi.maTranDeThi.hocPhan', 'deThi.nguoiTao', 'deThi.nguoiDuyet', 'maDeTracNghiems',
+            'deDuPhong.nguoiTao', 'deDuPhong.nguoiDuyet', 'maDeTracNghiemsDuPhong',
+        ]);
         $deThi = $suDung->deThi;
 
         $cacMa = [];
         foreach ($suDung->maDeTracNghiems->sortBy('kyHieuMa') as $ma) {
-            $cacMa[] = ['ma' => $ma, 'du_lieu' => $this->xuat->duLieuMaDe($deThi, $ma)];
+            $cacMa[] = ['ma' => $ma, 'du_lieu' => $this->xuat->duLieuMaDe($deThi, $ma, $suDung)];
+        }
+
+        $cacMaDuPhong = [];
+        if ($suDung->deDuPhong) {
+            foreach ($suDung->maDeTracNghiemsDuPhong->sortBy('kyHieuMa') as $ma) {
+                $cacMaDuPhong[] = ['ma' => $ma, 'du_lieu' => $this->xuat->duLieuMaDe($suDung->deDuPhong, $ma, $suDung)];
+            }
         }
 
         return view('chon-de.show', [
@@ -98,7 +108,37 @@ class ChonDeThiController extends Controller
             'deThi' => $deThi,
             'cacMa' => $cacMa,
             'soCau' => $deThi->deThiCauHois()->count(),
+            'deDuPhong' => $suDung->deDuPhong,
+            'cacMaDuPhong' => $cacMaDuPhong,
+            'soCauDuPhong' => $suDung->deDuPhong?->deThiCauHois()->count(),
         ]);
+    }
+
+    /** Chọn ngẫu nhiên một đề dự phòng cho ca thi đã có đề chính thức. */
+    public function chonDuPhong(Request $request, SuDungDeThi $suDung): RedirectResponse
+    {
+        $soMaDe = (int) ($request->validate(['so_ma_de' => ['nullable', Rule::in(['3', '4'])]])['so_ma_de'] ?? 4);
+
+        try {
+            $ketQua = $this->chonDe->chonDuPhong($suDung, $soMaDe);
+        } catch (RuntimeException $e) {
+            return back()->with('loi', $e->getMessage());
+        }
+
+        NhatKy::ghi($request->user()->getKey(), 'Chọn đề dự phòng cho ca thi', 'Sử dụng đề thi', $suDung->getKey(),
+            "Đề dự phòng #{$ketQua['de_thi']->getKey()} cho ca thi #{$suDung->getKey()}");
+
+        return redirect()->route('chon-de.show', $suDung->getKey())->with('thanh_cong', 'Đã chọn ngẫu nhiên đề dự phòng.');
+    }
+
+    /** Hủy riêng đề dự phòng (giữ nguyên đề chính thức). */
+    public function huyDuPhong(Request $request, SuDungDeThi $suDung): RedirectResponse
+    {
+        $maDeDuPhongCu = $suDung->maDeDuPhong;
+        $this->chonDe->huyDuPhong($suDung);
+        NhatKy::ghi($request->user()->getKey(), 'Hủy đề dự phòng', 'Sử dụng đề thi', $suDung->getKey(), "Đề dự phòng #{$maDeDuPhongCu} của ca thi #{$suDung->getKey()}");
+
+        return redirect()->route('chon-de.show', $suDung->getKey())->with('thanh_cong', 'Đã hủy đề dự phòng.');
     }
 
     /** Hủy lần chọn (ví dụ khi đề bị cảnh báo BR-13) để đề được chọn lại; ghi nhật ký để truy vết. */
@@ -110,6 +150,10 @@ class ChonDeThiController extends Controller
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($suDung) {
             foreach ($suDung->maDeTracNghiems as $ma) {
+                $ma->maDeCauHois()->delete();
+                $ma->delete();
+            }
+            foreach ($suDung->maDeTracNghiemsDuPhong as $ma) {
                 $ma->maDeCauHois()->delete();
                 $ma->delete();
             }

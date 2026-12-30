@@ -14,13 +14,16 @@
         .nho { font-size: 10pt; }
         .dau-trang td { padding: 0 6px; }
         .tieu-de { font-weight: bold; font-size: 12pt; }
-        .gach { border-bottom: 1px solid #000; padding-bottom: 6px; margin-bottom: 8px; text-align: center; font-style: italic; font-size: 10pt; }
+        .thong-tin { border: 1px solid #000; padding: 6px 10px; margin: 8px 0 10px; }
+        .thong-tin div { margin: 2px 0; }
+        .de-so { text-align: center; font-weight: bold; margin: 8px 0 10px; }
         .cau { margin-top: 9pt; page-break-inside: avoid; }
         .pa { margin: 1pt 0 1pt 22pt; }
         .luoi th, .luoi td { border: 1px solid #000; padding: 3px 6px; }
         .luoi th { background: #e5e7eb; }
         .ngat { page-break-before: always; }
         .ky td { padding-top: 6px; }
+        .o-chon { border: 1px solid #000; width: 22px; height: 18px; text-align: center; padding: 2px; }
         .thanh-cong { background: #eef2ff; padding: 10px 14px; margin-bottom: 16px; font-family: Arial, sans-serif; font-size: 13px; }
         @media print { .thanh-cong { display: none; } }
         @media screen { body { max-width: 760px; margin: 20px auto; padding: 0 16px; } }
@@ -37,26 +40,42 @@
 
 @php $dau = true; @endphp
 @foreach ($cacDe as $de)
+    @php
+        $hocKyNamHoc = $de['hoc_ky'] ? "HỌC KỲ {$de['hoc_ky']} - NĂM HỌC {$de['nam_hoc']}" : 'HỌC KỲ ..... - NĂM HỌC .......... - ..........';
+        $nhanDe = in_array($de['hinh_thuc'], ['Trắc nghiệm', 'Tự luận + Trắc nghiệm'], true) ? 'Mã đề' : 'ĐỀ SỐ';
+    @endphp
     @foreach (($mau === 'ca-hai' ? ['de', 'dap-an'] : [$mau]) as $phan)
         <div @class(['ngat' => ! $dau])>
             @php $dau = false; @endphp
 
             <table class="dau-trang">
                 <tr>
-                    <td class="giua nho" style="width:40%;">
+                    <td class="giua nho" style="width:42%;">
+                        @if ($de['dai_hoc'] !== '')<strong>{{ mb_strtoupper($de['dai_hoc']) }}</strong><br>@endif
                         <strong>{{ mb_strtoupper($de['truong']) }}</strong><br>
                         @if ($de['khoa'] !== '')<strong>{{ mb_strtoupper($de['khoa']) }}</strong><br>@endif
                         @if ($de['bo_mon'] !== '')<strong>BỘ MÔN {{ mb_strtoupper($de['bo_mon']) }}</strong>@endif
                     </td>
                     <td class="giua nho">
                         <span class="tieu-de">{{ $phan === 'de' ? 'ĐỀ THI KẾT THÚC HỌC PHẦN' : 'ĐÁP ÁN VÀ THANG ĐIỂM' }}</span><br>
-                        Học phần: <strong>{{ $de['hoc_phan'] }} ({{ $de['ma_hoc_phan'] }})</strong><br>
-                        Hình thức thi: {{ $de['hinh_thuc'] }}<br>
-                        {{ $de['hinh_thuc'] === 'Vấn đáp' ? 'Thời gian' : 'Thời gian làm bài' }}: {{ $de['thoi_gian'] }}
+                        <strong>{{ $hocKyNamHoc }}</strong>
                     </td>
                 </tr>
             </table>
-            <div class="gach" style="margin-top:8px;">{{ $de['dong_de'] }}</div>
+
+            <div class="thong-tin">
+                <div>Mã học phần: <strong>{{ $de['ma_hoc_phan'] }}</strong> &nbsp;&nbsp; Tên Học phần: <strong>{{ $de['hoc_phan'] }}</strong></div>
+                <div>
+                    Hình thức thi: <strong>{{ $de['hinh_thuc'] }}</strong> &nbsp;&nbsp;
+                    {{ $de['hinh_thuc'] === 'Vấn đáp' ? 'Thời gian' : 'Thời gian làm bài' }}: <strong>{{ $de['thoi_gian'] }}</strong> &nbsp;&nbsp;
+                    Ngày thi: <strong>{{ $de['ngay_thi'] ?? '..................' }}</strong>
+                </div>
+                <div>
+                    <strong>Không được sử dụng tài liệu</strong> &nbsp;&nbsp; Đề thi có: ..... trang &nbsp;&nbsp;
+                    Cấp đào tạo: <strong>{{ $de['cap_dao_tao'] }}</strong>
+                </div>
+            </div>
+            <div class="de-so">{{ $nhanDe }}: {{ $de['ma_de'] }}</div>
             @if ($de['la_ban_nhap'])
                 <div class="giua nho"><em>(Bản nháp, chưa được phê duyệt - trạng thái: {{ $de['trang_thai'] }})</em></div>
             @endif
@@ -64,6 +83,7 @@
             @if ($phan === 'de')
                 <p style="margin:10pt 0;"><em>
                     @if ($de['hinh_thuc'] === 'Trắc nghiệm') Chọn một phương án đúng nhất cho mỗi câu. @endif
+                    @if ($de['hinh_thuc'] === 'Tự luận + Trắc nghiệm') Phần I làm tự luận, Phần II chọn một phương án đúng nhất cho mỗi câu. @endif
                     Đề gồm {{ $de['so_cau'] }} câu, thang điểm {{ $de['tong_diem'] }}.
                 </em></p>
 
@@ -73,6 +93,10 @@
                         @php $phanHienTai = $c['phan']; @endphp
                         <p style="margin:14pt 0 2pt;"><strong>{{ $c['phan'] === 1 ? 'Phần 1 - Câu hỏi bắt buộc' : 'Phần 2 - Câu hỏi thêm' }}</strong></p>
                     @endif
+                    @if ($de['hinh_thuc'] === 'Tự luận + Trắc nghiệm' && $phanHienTai !== $c['phan'])
+                        @php $phanHienTai = $c['phan']; @endphp
+                        <p style="margin:14pt 0 2pt;"><strong>{{ $c['phan'] === 1 ? 'Phần I - Tự luận' : 'Phần II - Trắc nghiệm' }}</strong></p>
+                    @endif
                     <div class="cau deu">
                         <strong>Câu {{ $c['stt'] }}</strong> <em>({{ $c['diem'] }} điểm).</em> {!! nl2br(e($c['noi_dung'])) !!}
                         @foreach ($c['phuong_an'] as $pa)
@@ -81,30 +105,45 @@
                     </div>
                 @endforeach
 
+                <p style="margin-top:16pt;"><strong><u>Ghi chú:</u></strong></p>
+                <p style="margin:2pt 0;">+ Cán bộ coi thi không giải thích gì thêm.</p>
+                <p style="margin:2pt 0;">+ Những yêu cầu khác của GV đối với sinh viên (nếu có).</p>
+
                 <p class="giua" style="margin-top:18pt;"><strong>--- HẾT ---</strong></p>
                 <table class="ky">
                     <tr>
-                        <td class="giua" style="width:50%;"><strong>Người ra đề</strong><br><br><br><br>{{ $de['nguoi_bien_soan'] }}</td>
-                        <td class="giua"><strong>Trưởng bộ môn</strong></td>
+                        <td class="giua" style="width:50%;"><strong>Giảng viên ra đề</strong><br><span class="nho">(ký, ghi rõ họ tên)</span><br><br><br>{{ $de['nguoi_bien_soan'] }}</td>
+                        <td class="giua"><strong>Duyệt đề</strong><br><span class="nho">(ký, ghi rõ họ tên)</span></td>
                     </tr>
                 </table>
+
+                @if ($de['hinh_thuc'] === 'Trắc nghiệm')
+                    <div class="ngat">
+                        @include('xuat.phieu-tra-loi', ['de' => $de])
+                    </div>
+                @elseif ($de['hinh_thuc'] === 'Tự luận + Trắc nghiệm')
+                    {{-- Phiếu trả lời chỉ dành cho Phần II - Trắc nghiệm, không gồm câu Tự luận --}}
+                    <div class="ngat">
+                        @include('xuat.phieu-tra-loi', ['de' => ['so_cau' => count(array_filter($de['cau'], fn ($c) => (int) ($c['phan'] ?? 0) === 2))] + $de])
+                    </div>
+                @elseif ($de['hinh_thuc'] === 'Vấn đáp')
+                    <div class="ngat">
+                        @include('xuat.phieu-cham-van-dap', ['de' => $de])
+                    </div>
+                @endif
             @else
                 <p class="giua nho"><em>Tài liệu lưu hành nội bộ, chỉ dùng cho chấm thi và phúc khảo.</em></p>
 
                 @if ($de['hinh_thuc'] === 'Trắc nghiệm')
-                    @php $nua = (int) ceil(count($de['cau']) / 2); @endphp
-                    <table class="luoi giua">
-                        <thead><tr><th>Câu</th><th>Đáp án</th><th>Điểm</th><th>Câu</th><th>Đáp án</th><th>Điểm</th></tr></thead>
-                        <tbody>
-                            @for ($i = 0; $i < $nua; $i++)
-                                @php $a = $de['cau'][$i] ?? null; $b = $de['cau'][$i + $nua] ?? null; @endphp
-                                <tr>
-                                    <td>{{ $a['stt'] ?? '' }}</td><td><strong>{{ $a['dap_an_dung'] ?? '' }}</strong></td><td>{{ $a['diem'] ?? '' }}</td>
-                                    <td>{{ $b['stt'] ?? '' }}</td><td><strong>{{ $b['dap_an_dung'] ?? '' }}</strong></td><td>{{ $b['diem'] ?? '' }}</td>
-                                </tr>
-                            @endfor
-                        </tbody>
-                    </table>
+                    @include('xuat._dap-an-trac-nghiem', ['cau' => $de['cau']])
+                @elseif ($de['hinh_thuc'] === 'Tự luận + Trắc nghiệm')
+                    <p style="margin:14pt 0 2pt;"><strong>Phần I - Tự luận</strong></p>
+                    @foreach (array_filter($de['cau'], fn ($c) => (int) ($c['phan'] ?? 0) === 1) as $c)
+                        @include('xuat._dap-an-tu-luan-mot-cau', ['c' => $c])
+                    @endforeach
+
+                    <p style="margin:14pt 0 2pt;"><strong>Phần II - Trắc nghiệm</strong></p>
+                    @include('xuat._dap-an-trac-nghiem', ['cau' => array_filter($de['cau'], fn ($c) => (int) ($c['phan'] ?? 0) === 2)])
                 @else
                     @php $phanHienTai = null; @endphp
                     @foreach ($de['cau'] as $c)
@@ -112,16 +151,7 @@
                             @php $phanHienTai = $c['phan']; @endphp
                             <p style="margin:14pt 0 2pt;"><strong>{{ $c['phan'] === 1 ? 'Phần 1 - Câu hỏi bắt buộc' : 'Phần 2 - Câu hỏi thêm' }}</strong></p>
                         @endif
-                        <div class="cau deu"><strong>Câu {{ $c['stt'] }}</strong> <em>({{ $c['diem'] }} điểm).</em> {!! nl2br(e($c['noi_dung'])) !!}</div>
-                        <table class="luoi" style="margin-top:4pt;">
-                            <thead><tr><th style="width:36px;">Ý</th><th>Nội dung đáp án</th><th style="width:60px;">Điểm</th></tr></thead>
-                            <tbody>
-                                @foreach ($c['cac_y'] as $i => $y)
-                                    <tr><td class="giua">{{ $i + 1 }}</td><td>{{ $y['noi_dung'] }}</td><td class="giua">{{ $y['diem'] }}</td></tr>
-                                @endforeach
-                                <tr><td></td><td class="phai"><strong>Cộng</strong></td><td class="giua"><strong>{{ $c['diem'] }}</strong></td></tr>
-                            </tbody>
-                        </table>
+                        @include('xuat._dap-an-tu-luan-mot-cau', ['c' => $c])
                     @endforeach
                 @endif
                 <p style="margin-top:12pt;"><strong>Tổng điểm: {{ $de['tong_diem'] }}</strong></p>

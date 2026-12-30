@@ -36,10 +36,14 @@
                         <td>{{ $t['co'] }}</td>
                         <td><strong style="color:var(--do);">{{ $t['thieu'] }}</strong></td>
                         <td class="ghi-chu">
-                            @if ($t['nhap'] > 0) Có {{ $t['nhap'] }} câu còn nháp, hãy duyệt. @endif
-                            @if ($t['loai_khac'] > 0) Có {{ $t['loai_khac'] }} câu đã duyệt thuộc loại khác. @endif
-                            @if ($t['khong_hop_le'] > 0) {{ $t['khong_hop_le'] }} câu bị loại vì đáp án không hợp lệ (sửa lại đáp án). @endif
-                            @if ($t['nhap'] === 0 && $t['loai_khac'] === 0 && $t['khong_hop_le'] === 0) Cần sinh thêm câu hỏi. @endif
+                            @if (! empty($t['ghi_chu']))
+                                {{ $t['ghi_chu'] }}
+                            @else
+                                @if ($t['nhap'] > 0) Có {{ $t['nhap'] }} câu còn nháp, hãy duyệt. @endif
+                                @if ($t['loai_khac'] > 0) Có {{ $t['loai_khac'] }} câu đã duyệt thuộc loại khác. @endif
+                                @if ($t['khong_hop_le'] > 0) {{ $t['khong_hop_le'] }} câu bị loại vì đáp án không hợp lệ (sửa lại đáp án). @endif
+                                @if ($t['nhap'] === 0 && $t['loai_khac'] === 0 && $t['khong_hop_le'] === 0) Cần sinh thêm câu hỏi. @endif
+                            @endif
                         </td>
                     </tr>
                 @endforeach

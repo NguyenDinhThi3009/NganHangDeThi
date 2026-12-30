@@ -18,17 +18,17 @@ class DiemDeThi
     private const BUOC = 25;
 
     /**
-     * Đề trắc nghiệm: các câu cùng điểm, tổng đúng 10. Nếu 10 không chia hết cho số câu,
-     * vài câu đầu hơn 0,01 điểm.
+     * Đề trắc nghiệm (hoặc phần trắc nghiệm của đề hỗn hợp): các câu cùng điểm, tổng đúng
+     * $tongDiem (mặc định 10). Nếu không chia hết cho số câu, vài câu đầu hơn 0,01 điểm.
      *
      * @return list<float>
      */
-    public static function chiaDeuTracNghiem(int $soCau): array
+    public static function chiaDeuTracNghiem(int $soCau, float $tongDiem = self::TONG_DIEM): array
     {
         if ($soCau < 1) {
             return [];
         }
-        $tong = (int) round(self::TONG_DIEM * 100);
+        $tong = (int) round($tongDiem * 100);
         $co = intdiv($tong, $soCau);
         $du = $tong - $co * $soCau;
 

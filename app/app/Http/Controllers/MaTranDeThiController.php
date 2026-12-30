@@ -156,6 +156,7 @@ class MaTranDeThiController extends Controller
                 'bloom' => MucDoBloom::sangNhan($c->mucDoBloom),
                 'do_kho' => $c->doKho,
                 'so_cau' => (int) $c->soLuongCau,
+                'loai_cau_hoi' => $c->loaiCauHoi,
             ])->values()->all();
 
         return view('ma-tran.form', $this->duLieuForm($maTran, $maTran->hocPhan, $hang, (int) round(((float) $maTran->nguongTrungLap) * 100)));
@@ -252,9 +253,16 @@ class MaTranDeThiController extends Controller
     }
 
     /**
+     * Loại câu hỏi riêng cho một dòng ma trận: chỉ có ý nghĩa khi đề dùng hình thức hỗn hợp
+     * "Tự luận + Trắc nghiệm" (dòng cần khai báo lấy câu Tự luận hay Trắc nghiệm); để trống
+     * (null) nghĩa là "theo hình thức đề", dùng như trước cho các hình thức còn lại.
+     */
+    private const LOAI_CAU_HOI_DONG = ['Tự luận', 'Trắc nghiệm'];
+
+    /**
      * Đọc các dòng của ma trận. Dòng không chọn CLO và không nhập số câu bị bỏ qua.
      *
-     * @return list<array{clo: int, bloom: string, do_kho: string, so_cau: int}>
+     * @return list<array{clo: int, bloom: string, do_kho: string, so_cau: int, loai_cau_hoi: ?string}>
      */
     private function docCacDong(Request $request, string $maHocPhan): array
     {
@@ -269,6 +277,7 @@ class MaTranDeThiController extends Controller
             $soCau = trim((string) ($dong['so_cau'] ?? ''));
             $bloom = (string) ($dong['bloom'] ?? '');
             $doKho = (string) ($dong['do_kho'] ?? '');
+            $loaiCauHoi = trim((string) ($dong['loai_cau_hoi'] ?? ''));
 
             if ($clo === '' && $soCau === '') {
                 continue;
@@ -295,16 +304,29 @@ class MaTranDeThiController extends Controller
 
                 continue;
             }
+            if ($loaiCauHoi !== '' && ! in_array($loaiCauHoi, self::LOAI_CAU_HOI_DONG, true)) {
+                $loi[] = "Dòng {$stt}: loại câu hỏi không hợp lệ.";
 
-            $khoa = (int) $clo.'|'.$bloom.'|'.$doKho;
+                continue;
+            }
+
+            // Cùng CLO/mức Bloom/độ khó nhưng khác loại câu hỏi (Tự luận / Trắc nghiệm) không
+            // tính là trùng — một ma trận dùng cho đề hỗn hợp có thể cần cả hai dòng như vậy.
+            $khoa = (int) $clo.'|'.$bloom.'|'.$doKho.'|'.$loaiCauHoi;
             if (isset($daCo[$khoa])) {
-                $loi[] = "Dòng {$stt}: trùng với dòng {$daCo[$khoa]} (cùng CLO, mức Bloom và độ khó), hãy gộp số câu vào một dòng.";
+                $loi[] = "Dòng {$stt}: trùng với dòng {$daCo[$khoa]} (cùng CLO, mức Bloom, độ khó".($loaiCauHoi !== '' ? ' và loại câu hỏi' : '').'), hãy gộp số câu vào một dòng.';
 
                 continue;
             }
             $daCo[$khoa] = $stt;
 
-            $hang[] = ['clo' => (int) $clo, 'bloom' => $bloom, 'do_kho' => $doKho, 'so_cau' => (int) $soCau];
+            $hang[] = [
+                'clo' => (int) $clo,
+                'bloom' => $bloom,
+                'do_kho' => $doKho,
+                'so_cau' => (int) $soCau,
+                'loai_cau_hoi' => $loaiCauHoi !== '' ? $loaiCauHoi : null,
+            ];
         }
 
         if (! $hang && ! $loi) {
@@ -326,6 +348,7 @@ class MaTranDeThiController extends Controller
                 'mucDoBloom' => MucDoBloom::sangCsdl($d['bloom']),
                 'soLuongCau' => $d['so_cau'],
                 'doKho' => $d['do_kho'],
+                'loaiCauHoi' => $d['loai_cau_hoi'] ?? null,
             ]);
         }
     }
